@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { HEADLINE, THEME_COLOR } from "../app/site.js";
+import { CONTACT, HEADLINE, LOCATION_LINE, THEME_COLOR } from "../app/site.js";
 
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const nextBin = fileURLToPath(
@@ -131,6 +131,8 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
     const state = await page.evaluate(() => {
       const login = document.querySelector(".signinCta");
       const contactCta = document.querySelector(".hero .cta");
+      const contactLink = document.querySelector(".contactPanel a");
+      const basedIn = document.querySelector(".heroLocation");
       const title = document.querySelector(".hero h1");
       const header = document.querySelector(".siteHeader")?.getBoundingClientRect();
       const navLinks = [...document.querySelectorAll(".siteNav a")];
@@ -184,6 +186,17 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         // no word of it is cut off or pushed out of its box
         headlineFits: title.scrollWidth <= title.clientWidth + 1,
         heroLine: document.querySelector(".heroLine")?.textContent?.trim(),
+        // where he is based: one line, under the consultant line and above the
+        // call to action, on the first screen
+        heroLocation: basedIn?.textContent?.trim(),
+        heroLocationPlaced: Boolean(
+          basedIn &&
+            inViewport(rectFor(basedIn)) &&
+            basedIn.previousElementSibling === document.querySelector(".heroLine") &&
+            basedIn.nextElementSibling === contactCta &&
+            basedIn.getBoundingClientRect().height <
+              1.5 * parseFloat(getComputedStyle(basedIn).lineHeight),
+        ),
         nav: navLinks.map((link) => link.textContent?.trim()),
         // every header link is inside the bar, on screen, and big enough to tap
         navUsable: navLinks.every((link) => {
@@ -211,9 +224,36 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         steps: [...document.querySelectorAll(".step .stepName")].map((node) =>
           node.textContent?.trim(),
         ),
-        placeholder: document
-          .querySelector('.contactPanel [data-placeholder="contact"]')
-          ?.textContent?.trim(),
+        // the contact panel holds the email link, and no placeholder
+        placeholders: document.querySelectorAll("[data-placeholder], .contactPlaceholder").length,
+        contactLinks: document.querySelectorAll(".contactPanel a").length,
+        contactLinkHref: contactLink?.getAttribute("href"),
+        contactLinkText: contactLink?.textContent?.trim(),
+        // the same call to action as the hero's: the darker orange under white type
+        contactLinkColors: contactLink && [
+          contactLink.classList.contains("cta"),
+          getComputedStyle(contactLink).backgroundColor,
+          getComputedStyle(contactLink).color,
+        ],
+        // the address sits on one line inside the pane, clear of its edges,
+        // and is big enough to tap
+        contactLinkFits: (() => {
+          const rect = contactLink?.getBoundingClientRect();
+          const panel = document.querySelector(".contactPanel")?.getBoundingClientRect();
+          return Boolean(
+            rect &&
+              panel &&
+              rect.height >= 44 &&
+              rect.height < 70 &&
+              contactLink.scrollWidth <= contactLink.clientWidth + 1 &&
+              rect.left >= panel.left + 16 &&
+              rect.right <= panel.right - 16,
+          );
+        })(),
+        // the structured data reaches the document whole, as data
+        structuredData: [...document.querySelectorAll('script[type="application/ld+json"]')].map(
+          (node) => JSON.parse(node.textContent),
+        ),
         // the panes are real glass: a backdrop blur over a translucent fill
         glassPanes: [".siteHeader", ".service", ".processStrip", ".contactPanel"].every(
           (selector) => {
@@ -236,7 +276,18 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         anchorsResolve: [...document.querySelectorAll('a[href^="#"]')].every((link) =>
           document.getElementById(link.getAttribute("href").slice(1)),
         ),
-        footer: document.querySelector(".siteFooter")?.textContent?.trim(),
+        footer: [...document.querySelectorAll(".siteFooter > *")].map((node) =>
+          node.textContent?.trim(),
+        ),
+        // each on a line of its own: neither part of the footer wraps or is cut off
+        footerFits: [...document.querySelectorAll(".siteFooter > *")].every((node) => {
+          const rect = node.getBoundingClientRect();
+          return (
+            rect.height < 1.5 * parseFloat(getComputedStyle(node).lineHeight) &&
+            rect.left >= 0 &&
+            rect.right <= window.innerWidth
+          );
+        }),
         noHorizontalScroll:
           document.documentElement.scrollWidth <= window.innerWidth + 1 &&
           document.body.scrollWidth <= window.innerWidth + 1,
@@ -260,6 +311,8 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         headlineColor: "rgb(255, 255, 255)",
         headlineFits: true,
         heroLine: "Web, SEO and advertising consultant.",
+        heroLocation: "Based in Brisbane, QLD",
+        heroLocationPlaced: true,
         nav: ["Services", "How I work", "Contact", "Sign in"],
         navUsable: true,
         navLinksApart: true,
@@ -268,17 +321,42 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         services: ["Web design and development", "SEO", "Advertising"],
         serviceIcons: 3,
         steps: ["Discover", "Design and build", "Launch and refine"],
-        placeholder: "Placeholder: contact method to be added.",
+        placeholders: 0,
+        contactLinks: 1,
+        contactLinkHref: "mailto:mehdi@emir.com.au",
+        contactLinkText: "mehdi@emir.com.au",
+        contactLinkColors: [true, "rgb(193, 74, 34)", "rgb(255, 255, 255)"],
+        contactLinkFits: true,
+        structuredData: [
+          {
+            "@context": "https://schema.org",
+            "@type": "ProfessionalService",
+            name: "EMIR",
+            url: "https://www.emir.com.au",
+            email: "mehdi@emir.com.au",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: "Brisbane",
+              addressRegion: "QLD",
+              addressCountry: "AU",
+            },
+          },
+        ],
         glassPanes: true,
         field: [FIELD, FIELD, FIELD],
         ctaColors: ["rgb(193, 74, 34)", "rgb(255, 255, 255)"],
         anchorsResolve: true,
-        footer: "emir.com.au",
+        footer: ["emir.com.au", "Based in Brisbane, QLD"],
+        footerFits: true,
         noHorizontalScroll: true,
         pictures: 0,
       },
-      `${viewport.label} layout should show the headline, sign-in and contact link without sideways scroll`,
+      `${viewport.label} layout should show the headline, where he is based, sign-in and the email link without sideways scroll`,
     );
+    // the page shows the contact method and the location that app/site.js holds
+    assert.equal(state.contactLinkHref, CONTACT.href);
+    assert.equal(state.contactLinkText, CONTACT.label);
+    assert.equal(state.heroLocation, LOCATION_LINE);
 
     // the other header links land their sections just under the bar
     for (const id of ["services", "how-i-work"]) {
@@ -301,18 +379,25 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
     }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
-    // the hero call to action brings the contact panel into view, clear of the header
+    // the hero call to action brings the contact panel into view, clear of the
+    // header, with the email link on screen under its title
     await page.click(".hero .cta");
     await page.waitForFunction(
       () => {
         const header = document.querySelector(".siteHeader")?.getBoundingClientRect();
         const title = document.querySelector("#contact-title")?.getBoundingClientRect();
+        const link = document
+          .querySelector('.contactPanel a[href^="mailto:"]')
+          ?.getBoundingClientRect();
         return Boolean(
           header &&
             title &&
+            link &&
             window.location.hash === "#contact" &&
             title.top >= header.bottom &&
-            title.bottom <= window.innerHeight,
+            title.bottom <= window.innerHeight &&
+            link.top >= title.bottom &&
+            link.bottom <= window.innerHeight,
         );
       },
       null,

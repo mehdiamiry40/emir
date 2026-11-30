@@ -2,19 +2,20 @@
 
 One page. Live at [www.emir.com.au](https://www.emir.com.au).
 
-The personal homepage of a web, SEO and advertising consultant: a one-page
-Next.js site with a hero, three services, a short process, a contact panel, and
-a password-protected private page.
+The personal homepage of a web, SEO and advertising consultant based in
+Brisbane, QLD: a one-page Next.js site with a hero, three services, a short
+process, a contact panel with an email link, and a password-protected private
+page.
 
 ## Design
 
 A plain dark blue field with orange accents, under "liquid glass" panes (the
 header, the three service cards, the process strip, the contact panel, the
 sign-in card, and the notes workspace). The hero is type: the headline
-"Websites, search and ads that bring customers", the consultant line, and one
-call to action. The only brand mark is the EMIR wordmark, set as type. There is
-no logo, emblem, picture, or canvas anywhere on the site. The page scrolls
-down; it must never scroll sideways.
+"Websites, search and ads that bring customers", the consultant line, "Based
+in Brisbane, QLD" under it, and one call to action. The only brand mark is the
+EMIR wordmark, set as type. There is no logo, emblem, picture, or canvas
+anywhere on the site. The page scrolls down; it must never scroll sideways.
 
 ### Palette
 
@@ -24,7 +25,7 @@ One navy and one orange, each with its darker step:
 | --- | --- | --- | --- | --- |
 | Navy | `#1e25a4` | `BRAND_NAVY` | `--navy` | The solid fallback panes, the favicon and app-icon tile |
 | Darker navy | `#171d84` | `BRAND_NAVY_DEEP` | `--navy-deep` | The field (`THEME_COLOR`), the tint in the glass, input wells |
-| Orange | `#e16633` | `BRAND_COLOR` | `--orange` | Focus rings, the far corner of a pane's rim, the step track, the placeholder outline, the rim of a button |
+| Orange | `#e16633` | `BRAND_COLOR` | `--orange` | Focus rings, the far corner of a pane's rim, the step track, the outline of the contact fallback, the rim of a button |
 | Darker orange | `#c14a22` | `BRAND_COLOR_DEEP` | `--orange-deep` | Surfaces that carry white type: calls to action, step numbers, primary buttons |
 
 These are the same four colours as the 1800cashforcars site (its
@@ -93,25 +94,40 @@ that site. Its fifth colour, the muted navy `#555ab2`, is not used here.
 
 The public pages say only what is true and already decided: the wordmark, the
 headline (`HEADLINE` in `app/site.js`, which the social card repeats), the
-consultant line, the three services (what each one is), the three steps of the
-process (what each step is), and `emir.com.au`. The meta, Open Graph and
-Twitter descriptions are one sentence, `DESCRIPTION`, which names the
-consultant and the three services and nothing else. No results,
-clients, tools, prices, timelines, or testimonials. Do not add a street
-address, phone number, email address, social links, or `LocalBusiness`
-structured data. The service icons in `app/service-icons.jsx` are drawn for
-this site; do not swap in an icon set or a brand mark.
+consultant line, where he is based, the three services (what each one is), the
+three steps of the process (what each step is), the email address, and
+`emir.com.au`. The meta, Open Graph and Twitter descriptions are one sentence,
+`DESCRIPTION`, which names the consultant and the three services and nothing
+else. No results, clients, tools, prices, timelines, or testimonials. Do not
+add a street address, postcode, phone number, opening hours, social links, or
+`LocalBusiness` structured data. The service icons in `app/service-icons.jsx`
+are drawn for this site; do not swap in an icon set or a brand mark.
 
-**Contact is a placeholder.** There is no public contact method yet, so the
-contact panel shows the visible text "Placeholder: contact method to be
-added." To replace it, set `CONTACT` in `app/site.js`:
+**Contact is one email link.** `CONTACT` in `app/site.js` holds the address
+Emir gave for enquiries:
 
 ```js
-export const CONTACT = { href: "mailto:…", label: "Email …" };
+export const CONTACT = {
+  href: "mailto:mehdi@emir.com.au",
+  label: "mehdi@emir.com.au",
+};
 ```
 
-The panel then renders that link, and the tests switch from requiring the
-placeholder to requiring the link.
+The contact panel renders it as its call to action, and the hero's "Get in
+touch" scrolls to that panel. If `href` were ever set back to `null`, the panel
+would show the visible text "Placeholder: contact method to be added." instead
+of a made-up method; the tests require the link and forbid the placeholder.
+
+**Location is a city and a state.** `LOCATION` in `app/site.js` is Brisbane,
+QLD, AU, and `LOCATION_LINE` is the phrase "Based in Brisbane, QLD", shown
+under the consultant line and in the footer beside `emir.com.au`.
+
+**Structured data repeats the page.** The homepage carries one JSON-LD block,
+a `ProfessionalService` with the site's name and URL, the email address, and a
+`PostalAddress` of `addressLocality`, `addressRegion` and `addressCountry`
+only. It is data, not a script the browser runs, so the Content-Security-Policy
+needs no hash for it. A test lists every property, so adding one (a
+`streetAddress`, a `telephone`) fails `npm test`.
 
 ## Commands
 
@@ -204,7 +220,7 @@ card.**
 
 - `app/page.jsx` — the homepage: hero, services, how I work, contact
 - `app/service-icons.jsx` — the three service icons
-- `app/site.js` — name, headline, description, the palette, and the `CONTACT` placeholder
+- `app/site.js` — name, headline, description, the palette, the `CONTACT` email link and the `LOCATION`
 - `app/site-header.jsx` — the glass header shared by the public pages
 - `app/globals.css` — the whole theme, including the solid fallbacks
 - `app/opengraph-image.jsx` — the social card: the wordmark and the headline on the field

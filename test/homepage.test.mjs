@@ -10,6 +10,10 @@ import {
   DESCRIPTION,
   HEADLINE,
   INK_COLOR,
+  LOCATION,
+  LOCATION_LINE,
+  SITE_NAME,
+  SITE_URL,
   THEME_COLOR,
 } from "../app/site.js";
 
@@ -108,19 +112,24 @@ test("homepage sections run in order: hero, three services, how I work, contact,
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "sections keep their order");
 
   // the headline is the only h1, exactly as written, followed by the plain
-  // consultant line
+  // consultant line and, under that, where he is based
   assert.equal(prerenderedHome.match(/<h1[ >]/g)?.length, 1);
   assert.match(
     prerenderedHome,
     /<h1 class="heroTitle"[^>]*>Websites, search and ads that bring customers<\/h1>/,
   );
   assert.match(prerenderedHome, />Web, SEO and advertising consultant\.</);
+  assert.ok(
+    prerenderedHome.includes(
+      '<p class="heroLine">Web, SEO and advertising consultant.</p><p class="heroLocation">Based in Brisbane, QLD</p>',
+    ),
+  );
 
-  // the hero is type and one call to action: the headline, the line, the link
+  // the hero is type and one call to action: the headline, the two lines, the link
   const hero = prerenderedHome.slice(order[1], order[2]);
   assert.deepEqual(
     [...hero.matchAll(/<(h1|p|a|img|svg|canvas|button|div|span)[ >]/g)].map((match) => match[1]),
-    ["h1", "p", "a", "svg"],
+    ["h1", "p", "p", "a", "svg"],
   );
   assert.match(hero, /<a class="cta" href="#contact">Get in touch/);
 
@@ -157,29 +166,150 @@ test("homepage sections run in order: hero, three services, how I work, contact,
   for (const id of ["services", "how-i-work", "contact"]) {
     assert.equal(prerenderedHome.match(new RegExp(` id="${id}"`, "g"))?.length, 1);
   }
+  // the footer is the domain and where he is based, and nothing else
   assert.match(
     prerenderedHome,
-    /<footer class="siteFooter"><span>emir\.com\.au<\/span><\/footer>/,
+    /<footer class="siteFooter"><span>emir\.com\.au<\/span><span>Based in Brisbane, QLD<\/span><\/footer>/,
+  );
+});
+
+// A page's text as a reader gets it: no scripts, no styles, no tags.
+function visibleText(html) {
+  return html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+// Every block of structured data in a page, parsed.
+function structuredData(html) {
+  return [
+    ...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+  ].map((match) => JSON.parse(match[1]));
+}
+
+test("the contact panel links the public email address, and the placeholder is gone", () => {
+  // The address Emir gave for enquiries: a mailto: link, with the address as its text.
+  assert.deepEqual(CONTACT, {
+    href: "mailto:mehdi@emir.com.au",
+    label: "mehdi@emir.com.au",
+  });
+  assert.ok(
+    siteSource.includes(
+      'export const CONTACT = {\n  href: "mailto:mehdi@emir.com.au",\n  label: "mehdi@emir.com.au",\n};',
+    ),
+  );
+  assert.doesNotMatch(siteSource, /TODO\(contact\)|no public contact method/i);
+
+  // It is the contact panel's call to action, and the only mail link on the page.
+  const contact = prerenderedHome.slice(
+    prerenderedHome.indexOf('id="contact"'),
+    prerenderedHome.indexOf('class="siteFooter"'),
+  );
+  assert.match(
+    contact,
+    /<a class="cta" href="mailto:mehdi@emir\.com\.au">mehdi@emir\.com\.au<svg class="chevron"/,
+  );
+  assert.deepEqual(
+    [...prerenderedHome.matchAll(/<a\b[^>]*href="((?:mailto|tel|sms):[^"]*)"/gi)].map(
+      (match) => match[1],
+    ),
+    ["mailto:mehdi@emir.com.au"],
+  );
+  assert.equal(visibleText(prerenderedHome).match(/mehdi@emir\.com\.au/g)?.length, 1);
+
+  // The slot that stood in for it is not on the live page, in markup or in words.
+  assert.doesNotMatch(prerenderedHome, /data-placeholder=/);
+  assert.doesNotMatch(prerenderedHome, /Placeholder:|contact method to be added/i);
+  assert.doesNotMatch(prerenderedHome, /contactPlaceholder/);
+});
+
+test("the homepage and its structured data say Brisbane, QLD and the email, and no street address", () => {
+  assert.deepEqual(LOCATION, { locality: "Brisbane", region: "QLD", country: "AU" });
+  assert.equal(LOCATION_LINE, "Based in Brisbane, QLD");
+
+  // On the page: under the consultant line and in the footer, in the same
+  // words, and nowhere else.
+  const text = visibleText(prerenderedHome);
+  assert.equal(text.match(/Based in Brisbane, QLD/g)?.length, 2);
+  assert.equal(text.match(/Brisbane/g)?.length, 2);
+  assert.equal(text.match(/QLD/g)?.length, 2);
+  assert.ok(text.includes("mehdi@emir.com.au"));
+  assert.ok(prerenderedHome.includes('href="mailto:mehdi@emir.com.au"'));
+
+  // In the structured data: one block, under the name and the URL the site
+  // already uses, with the email, the city, the state and the country. Every
+  // property is listed here, so nothing else is in it.
+  const blocks = structuredData(prerenderedHome);
+  assert.deepEqual(blocks, [
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfessionalService",
+      name: "EMIR",
+      url: "https://www.emir.com.au",
+      email: "mehdi@emir.com.au",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Brisbane",
+        addressRegion: "QLD",
+        addressCountry: "AU",
+      },
+    },
+  ]);
+  assert.equal(blocks[0].name, SITE_NAME);
+  assert.equal(blocks[0].url, SITE_URL);
+  assert.equal(`mailto:${blocks[0].email}`, CONTACT.href);
+  // It is data, not a script the browser runs, so the policy needs no hash for it.
+  assert.equal(
+    prerenderedHome.match(/<script type="application\/ld\+json">\{"@context"/g)?.length,
+    1,
+  );
+  // Only the homepage carries it.
+  for (const html of [prerenderedSignIn, prerenderedNotFound]) {
+    assert.doesNotMatch(html, /ld\+json|schema\.org|Brisbane|mehdi@/);
+  }
+
+  // No street address, anywhere: not as a property of the structured data...
+  assert.doesNotMatch(
+    prerenderedHome,
+    /streetAddress|postalCode|postOfficeBoxNumber|telephone|faxNumber|LocalBusiness|openingHours|priceRange/i,
+  );
+  // ...and not in the words. The only numerals on the page are the three step
+  // numbers, so there is no street number, postcode, phone number, price or year,
+  assert.deepEqual(text.match(/\d+/g), ["1", "2", "3"]);
+  // and no street is named.
+  assert.doesNotMatch(
+    text,
+    /\b(?:Street|St|Road|Rd|Avenue|Ave|Terrace|Tce|Parade|Pde|Highway|Hwy|Boulevard|Blvd|Crescent|Cres|P\.?O\.? Box)\b/,
   );
 });
 
 test("homepage invents no contact details, business identity, claims or copyright date", () => {
   if (CONTACT.href === null) {
-    // no contact method exists yet: a labelled placeholder, never a made-up one
+    // the fallback, were the contact method ever unset: a labelled placeholder,
+    // never a made-up one
     assert.match(prerenderedHome, /data-placeholder="contact"/);
     assert.match(prerenderedHome, />Placeholder: contact method to be added\.</);
-    assert.doesNotMatch(prerenderedHome, /href="(?:mailto|tel|sms):/i);
-    assert.doesNotMatch(prerenderedHome, /<form/i);
+    assert.doesNotMatch(prerenderedHome, /href="mailto:/i);
   } else {
+    // the one contact method is the one in app/site.js
     assert.ok(prerenderedHome.includes(`href="${CONTACT.href}"`));
     assert.doesNotMatch(prerenderedHome, /data-placeholder=/);
   }
-  assert.match(siteSource, /export const CONTACT = \{ href: null, label: null \};/);
+  // the page keeps that fallback, so an unset method can never render a bare link
+  assert.match(pageSource, /CONTACT\.href \? \(/);
+  assert.match(pageSource, /data-placeholder="contact"/);
+  // no phone number, text line or form, whichever of the two is showing
+  assert.doesNotMatch(prerenderedHome, /href="(?:tel|sms):/i);
+  assert.doesNotMatch(prerenderedHome, /<form/i);
+  // The structured data may give the city and state as a PostalAddress. A
+  // street, a phone number or a LocalBusiness would be invented.
   assert.doesNotMatch(
     prerenderedHome,
-    /LocalBusiness|PostalAddress|streetAddress|"telephone"|Marshall Road|A Plus|Caraway/i,
+    /LocalBusiness|streetAddress|telephone|Marshall Road|A Plus|Caraway/i,
   );
   assert.doesNotMatch(prerenderedHome, /©|&copy;|copyright/i);
+  assert.doesNotMatch(visibleText(prerenderedHome), /\b(?:19|20)\d\d\b/, "no year in the words");
   // the copy describes the work; it never counts, dates, prices or quotes anything
   const copy = [
     ...prerenderedHome.matchAll(
