@@ -1,11 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { SITE_NAME } from "./site";
+import { BRAND_COLOR, INK_COLOR, SITE_NAME, THEME_COLOR } from "./site";
 
-export const alt = "White eagle signal and statement on a cobalt background";
+export const alt = "Cobalt eagle signal and statement on a pale mist background";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+// --cobalt-deep in app/globals.css: the eagle is a shade darker than its signal.
+const EAGLE_COLOR = "#123d8f";
+const SIGNAL_SIZE = 430;
 
 const RAYS = Array.from({ length: 96 }, (_, index) => {
   const angle = (index / 96) * Math.PI * 2;
@@ -19,11 +23,14 @@ const RAY_LINES = Array.from({ length: 48 }, (_, index) => index * 3.75);
 
 export default async function OpengraphImage() {
   const [eagle, font] = await Promise.all([
-    readFile(join(process.cwd(), "public/eagle-icon.svg")),
+    readFile(join(process.cwd(), "public/eagle-icon.svg"), "utf8"),
     readFile(join(process.cwd(), "assets/inter-700.ttf")),
   ]);
 
-  const eagleSrc = `data:image/svg+xml;base64,${eagle.toString("base64")}`;
+  // The icon is drawn in near-black. Recolour it here rather than with a CSS
+  // filter, which can only reach black or white.
+  const tintedEagle = eagle.replace(/fill="#[0-9a-f]{3,8}"/gi, `fill="${EAGLE_COLOR}"`);
+  const eagleSrc = `data:image/svg+xml;base64,${Buffer.from(tintedEagle).toString("base64")}`;
 
   return new ImageResponse(
     (
@@ -33,8 +40,10 @@ export default async function OpengraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          background: "#2f64c7",
-          color: "#ffffff",
+          backgroundColor: THEME_COLOR,
+          backgroundImage:
+            "radial-gradient(circle at 78% 46%, rgba(47,100,199,0.3), rgba(47,100,199,0) 58%), radial-gradient(circle at 4% 0%, rgba(255,250,238,0.95), rgba(255,250,238,0) 52%)",
+          color: INK_COLOR,
           fontFamily: "Inter",
           overflow: "hidden",
         }}
@@ -42,30 +51,27 @@ export default async function OpengraphImage() {
         <div
           style={{
             position: "absolute",
-            top: 36,
-            right: 48,
-            left: 48,
+            top: 56,
+            left: 64,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: 22,
+            fontSize: 26,
             fontWeight: 700,
           }}
         >
-          <div style={{ display: "flex" }}>{SITE_NAME}</div>
+          {SITE_NAME}
         </div>
 
         <div
           style={{
             position: "absolute",
-            top: 82,
-            left: 390,
-            width: 420,
-            height: 420,
+            top: (size.height - SIGNAL_SIZE) / 2,
+            right: 84,
+            width: SIGNAL_SIZE,
+            height: SIGNAL_SIZE,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: 210,
+            borderRadius: SIGNAL_SIZE / 2,
           }}
         >
           {RAY_LINES.map((angle) => (
@@ -73,12 +79,12 @@ export default async function OpengraphImage() {
               key={`ray-${angle}`}
               style={{
                 position: "absolute",
-                top: 210,
+                top: SIGNAL_SIZE / 2,
                 left: 8,
-                width: 404,
+                width: SIGNAL_SIZE - 16,
                 height: 1,
                 display: "flex",
-                background: "rgba(250,250,247,0.24)",
+                background: "rgba(47,100,199,0.34)",
                 transform: `rotate(${angle}deg)`,
               }}
             />
@@ -94,7 +100,7 @@ export default async function OpengraphImage() {
                 height: 4,
                 display: "flex",
                 borderRadius: 2,
-                background: "#fafaf7",
+                background: BRAND_COLOR,
                 transform: "translate(-50%, -50%)",
               }}
             />
@@ -102,27 +108,24 @@ export default async function OpengraphImage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={eagleSrc}
-            width={276}
-            height={67}
+            width={282}
+            height={68}
             alt=""
-            style={{
-              position: "absolute",
-              filter: "brightness(0) invert(1)",
-            }}
+            style={{ position: "absolute" }}
           />
         </div>
 
         <div
           style={{
             position: "absolute",
-            bottom: 52,
-            left: 48,
+            bottom: 60,
+            left: 64,
             display: "flex",
             flexDirection: "column",
             fontSize: 62,
             fontWeight: 700,
-            letterSpacing: 0,
-            lineHeight: 0.94,
+            letterSpacing: -0.6,
+            lineHeight: 1.04,
           }}
         >
           <div style={{ display: "flex" }}>Rise above</div>

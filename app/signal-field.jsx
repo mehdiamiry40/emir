@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 
 const RAY_COUNT = 128;
 const TAU = Math.PI * 2;
+// Used until the stylesheet's colour for the signal can be read.
+const FALLBACK_INK = "rgb(47, 100, 199)";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -20,6 +22,9 @@ export default function SignalField({ className = "" }) {
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const metrics = { width: 0, height: 0, dpr: 1 };
+    // The signal is drawn in the canvas's own CSS colour, so the theme lives
+    // in the stylesheet and only the opacity of each stroke is decided here.
+    let ink = FALLBACK_INK;
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
     let animationFrame = 0;
 
@@ -57,17 +62,17 @@ export default function SignalField({ className = "" }) {
           centerX + directionX * controlRadius + tangentX * (wave + pointerFlow);
         const controlY =
           centerY + directionY * controlRadius + tangentY * (wave + pointerFlow);
-        const alpha = 0.18 + ((index * 17) % 9) * 0.009;
-
         context.beginPath();
         context.moveTo(centerX, centerY);
         context.quadraticCurveTo(controlX, controlY, endX, endY);
-        context.strokeStyle = `rgba(247, 249, 255, ${alpha})`;
+        context.globalAlpha = 0.3 + ((index * 17) % 9) * 0.012;
+        context.strokeStyle = ink;
         context.lineWidth = index % 4 === 0 ? 0.9 : 0.65;
         context.stroke();
       }
 
-      context.fillStyle = "rgba(250, 250, 247, 0.96)";
+      context.globalAlpha = 0.9;
+      context.fillStyle = ink;
       for (let index = 0; index < RAY_COUNT; index += 1) {
         const angle = (index / RAY_COUNT) * TAU - Math.PI / 2;
         const endX = centerX + Math.cos(angle) * radius;
@@ -81,6 +86,7 @@ export default function SignalField({ className = "" }) {
       context.beginPath();
       context.arc(centerX, centerY, 2.3, 0, TAU);
       context.fill();
+      context.globalAlpha = 1;
       canvas.dataset.ready = "true";
     };
 
@@ -96,6 +102,7 @@ export default function SignalField({ className = "" }) {
       if (width === 0 || height === 0) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ink = window.getComputedStyle(canvas).color || FALLBACK_INK;
       metrics.width = width;
       metrics.height = height;
       metrics.dpr = dpr;

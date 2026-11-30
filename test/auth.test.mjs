@@ -408,7 +408,7 @@ test("sign-in flow protects the admin page", async (t) => {
     () => {
       const links = [...document.querySelectorAll(".signinCta")];
       return (
-        links.length === 2 &&
+        links.length === 1 &&
         links.every(
           (link) =>
             link.textContent?.trim() === "Notes" &&

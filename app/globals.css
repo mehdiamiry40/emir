@@ -1,19 +1,69 @@
+/*
+ * EMIR — a quiet typographic page under liquid glass.
+ *
+ * Layout: one left-aligned column of body-sized type. Every line of text
+ * starts on the same edge (--gutter), and every glass panel hangs outside that
+ * edge by its own padding (--pad), so the header, the services group, the
+ * contact panel and the sign-in card share one outer edge too.
+ *
+ * Glass: each frosted surface reads its fill, edge and blur from the --glass-*
+ * properties, so the solid fallbacks at the end of this file change them once.
+ */
+
 :root {
-  color-scheme: dark;
-  --canvas: #2f64c7;
-  --canvas-deep: #123d8f;
-  --canvas-panel: #17499f;
-  --ink: #fafaf7;
-  --ink-muted: #edf4ff;
-  --navy: #0d347d;
-  --hairline: rgba(255, 255, 255, 0.3);
-  --hairline-soft: rgba(255, 255, 255, 0.14);
-  --focus: #ffffff;
+  color-scheme: light;
+
+  /* Atmosphere. --mist matches THEME_COLOR in app/site.js. */
+  --mist: #eef2f9;
+  --cobalt: #2f64c7;
+  --cobalt-deep: #123d8f;
+
+  /* Type. Both pass WCAG AA on the darkest part of the cobalt wash. */
+  --ink: #0c2250;
+  --ink-muted: #3f4f72;
+  --danger: #8f1d1d;
+
+  --hairline: rgba(18, 61, 143, 0.14);
+  --control-edge: rgba(18, 61, 143, 0.6);
+  --underline: rgba(12, 34, 80, 0.3);
+  --focus: var(--cobalt-deep);
+
+  --glass-fill: rgba(255, 255, 255, 0.46);
+  --glass-fill-strong: rgba(255, 255, 255, 0.62);
+  --glass-fill-inner: rgba(255, 255, 255, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.82);
+  --glass-filter: blur(24px) saturate(180%);
+  /* Light falling on the top of the pane, fading out before the middle. */
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0) 52%
+  );
+  /* A bright top edge, and a faint cobalt shade pooling inside the bottom one. */
+  --glass-light:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -12px 20px -18px rgba(18, 61, 143, 0.22);
+  --glass-shadow:
+    0 0 0 1px rgba(18, 61, 143, 0.06),
+    0 16px 30px -28px rgba(18, 61, 143, 0.5);
+  --control-fill: rgba(255, 255, 255, 0.72);
+  --scrim: rgba(12, 34, 80, 0.3);
+  --scrim-filter: blur(6px);
+
+  --gutter: 36px;
+  --pad: 20px;
+  --measure: 41rem;
+  --text: clamp(1.125rem, 1rem + 0.42vw, 1.375rem);
+  --small: 0.8125rem;
+  --radius-panel: 28px;
+  --radius-control: 14px;
+
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-right: env(safe-area-inset-right, 0px);
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   --inset-left: env(safe-area-inset-left, 0px);
-  background: var(--canvas);
+
+  background: var(--mist);
   color: var(--ink);
   font-family:
     var(--font-display),
@@ -22,26 +72,40 @@
     ui-sans-serif,
     system-ui,
     sans-serif;
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
 body {
-  width: 100%;
-  height: 100%;
   margin: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-body {
-  background: var(--canvas);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
+}
+
+/* The atmosphere: ivory in the upper left, a cobalt wash behind the eagle. It
+   stays put while the page scrolls, so the glass always has something to bend. */
+body::before {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  background:
+    radial-gradient(64rem 46rem at 92% 4%, rgba(47, 100, 199, 0.27), transparent 62%),
+    radial-gradient(48rem 40rem at -6% 104%, rgba(47, 100, 199, 0.17), transparent 64%),
+    radial-gradient(44rem 34rem at 4% 0%, rgba(255, 250, 238, 0.95), transparent 72%),
+    linear-gradient(180deg, #f6f5f0 0%, var(--mist) 56%, #e8eef9 100%);
+  content: "";
+  pointer-events: none;
 }
 
 button,
@@ -51,51 +115,73 @@ textarea {
 }
 
 ::selection {
-  background: var(--ink);
-  color: var(--canvas-deep);
+  background: rgba(47, 100, 199, 0.24);
+  color: var(--ink);
 }
 
-.home {
-  position: relative;
-  width: 100vw;
-  min-height: 100svh;
-  height: 100dvh;
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- Glass ---------- */
+
+.siteHeader,
+.servicesGroup,
+.contactPanel,
+.signinPanel,
+.notesHeader,
+.notesWorkspace,
+.passkeyDialog {
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass-fill);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-light), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+/* ---------- Page frame ---------- */
+
+.page {
+  /* On very wide screens the header, column and eagle stay one composition. */
+  width: 100%;
+  max-width: 120rem;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: max(24px, var(--inset-top)) max(32px, var(--inset-right))
-    max(24px, var(--inset-bottom)) max(32px, var(--inset-left));
-  background: var(--canvas);
-  isolation: isolate;
+  margin: 0 auto;
+  padding: max(12px, var(--inset-top)) max(var(--gutter), var(--inset-right))
+    max(22px, var(--inset-bottom)) max(var(--gutter), var(--inset-left));
 }
 
-.topRow {
-  position: absolute;
-  top: max(18px, var(--inset-top));
-  right: max(32px, var(--inset-right));
-  left: max(32px, var(--inset-left));
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+.siteHeader {
+  position: sticky;
+  top: max(12px, var(--inset-top));
+  z-index: 20;
+  min-height: 52px;
+  display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 44px;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  border-radius: 999px;
 }
 
 .wordmark {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  justify-self: start;
-  gap: 10px;
+  gap: 9px;
+  border-radius: 6px;
   color: var(--ink);
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   line-height: 1;
-  text-transform: uppercase;
-  user-select: none;
+  text-decoration: none;
 }
 
 .wordmarkMark {
@@ -106,6 +192,7 @@ textarea {
   grid-template-rows: repeat(5, 3px);
   gap: 1px;
   align-content: center;
+  color: var(--cobalt);
 }
 
 .wordmarkMark i {
@@ -115,53 +202,78 @@ textarea {
   background: currentColor;
 }
 
-.siteStatus {
-  grid-column: 2;
-  display: inline-flex;
+.siteNav {
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 3px;
-  border: 1px solid rgba(7, 37, 101, 0.28);
-  border-radius: 4px;
-  background: rgba(13, 52, 125, 0.88);
-  box-shadow: 0 8px 24px rgba(9, 37, 98, 0.16);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  gap: 22px;
 }
 
-.siteStatus > * {
-  min-width: 92px;
-  height: 36px;
+.navLink,
+.notesHomeLink,
+.adminPasskeys,
+.adminSignout {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   white-space: nowrap;
 }
 
-.siteStatusActive {
-  border-radius: 2px;
-  background: var(--ink);
-  color: var(--canvas-deep);
+.navLink:hover,
+.notesHomeLink:hover,
+.adminPasskeys:hover:not(:disabled),
+.adminSignout:hover {
+  text-decoration-color: currentColor;
 }
 
+.home {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure));
+  align-content: start;
+  row-gap: 72px;
+  padding: clamp(44px, 10vh, 88px) 0 72px;
+  font-size: var(--text);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.home > * {
+  min-width: 0;
+}
+
+.siteFooter {
+  color: var(--ink-muted);
+  font-size: var(--small);
+  line-height: 1.4;
+}
+
+/* ---------- Eagle and signal ---------- */
+
 .signalStage {
-  position: absolute;
-  top: 49%;
-  left: 50%;
-  z-index: 1;
-  width: min(61vmin, 560px);
+  position: relative;
+  width: min(60vw, 13.75rem);
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  /* The canvas draws in this colour. */
+  color: var(--cobalt);
 }
 
 .signalField {
   position: absolute;
   inset: 0;
-  overflow: visible;
 }
 
 .signalCanvas {
@@ -171,44 +283,46 @@ textarea {
   border-radius: 50%;
 }
 
-.signalStage .eagleWrap {
+.signalStage .eagleWrap,
+.eagleMark {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 3;
+  z-index: 1;
   width: 64%;
+  aspect-ratio: 237 / 57;
   transform: translate(-50%, -50%);
 }
 
 .eagleWrap {
-  align-self: center;
   min-height: 44px;
-  aspect-ratio: 237 / 57;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 0;
+  border-radius: 12px;
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
-.eagleWrap::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: var(--ink);
-  filter: none;
-  content: "";
+.eagleWrap::after,
+.eagleMark {
+  background: var(--cobalt-deep);
   mask: url("/eagle-icon.svg") center / contain no-repeat;
   -webkit-mask: url("/eagle-icon.svg") center / contain no-repeat;
 }
 
+.eagleWrap::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
 .eagleWrap:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 7px;
+  outline-offset: 8px;
 }
 
 .eagle {
@@ -220,1055 +334,6 @@ textarea {
   opacity: 0;
   user-select: none;
   -webkit-user-drag: none;
-}
-
-.hero {
-  position: absolute;
-  bottom: max(64px, calc(44px + var(--inset-bottom)));
-  left: max(32px, var(--inset-left));
-  z-index: 3;
-  width: min(670px, 58vw);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-}
-
-.heroQuote {
-  margin: 0;
-  color: var(--ink);
-  font-size: 70px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 0.96;
-  text-wrap: balance;
-}
-
-.heroQuote span {
-  display: block;
-}
-
-.signinCta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 160px;
-  height: 44px;
-  padding: 3px 3px 3px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  text-decoration: none;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.signinCta::after {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  margin-left: 18px;
-  border-radius: 2px;
-  background: var(--canvas-deep);
-  color: var(--ink);
-  content: "↗";
-  font-size: 18px;
-  line-height: 1;
-}
-
-.signinCta:hover {
-  box-shadow: 0 12px 30px rgba(13, 52, 132, 0.26);
-  transform: translateY(-2px);
-}
-
-.signinCta:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.topSignin {
-  grid-column: 3;
-  justify-self: end;
-}
-
-.heroSignin {
-  min-width: 220px;
-}
-
-.bottomRow {
-  position: absolute;
-  right: max(32px, var(--inset-right));
-  bottom: max(20px, var(--inset-bottom));
-  left: max(32px, var(--inset-left));
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  user-select: none;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.notFoundCode {
-  margin: 0;
-  color: var(--ink);
-  font-size: 144px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 0.9;
-}
-
-.notFoundText {
-  margin: 18px 0 30px;
-  color: var(--ink-muted);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.homeLink {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.homeLink:hover {
-  transform: translateY(-1px);
-}
-
-.homeLink:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.loginButton {
-  position: fixed;
-  top: max(18px, var(--inset-top));
-  left: max(32px, var(--inset-left));
-  z-index: 10;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.loginButton::before {
-  margin-right: 8px;
-  content: "←";
-}
-
-.loginButton:hover {
-  box-shadow: 0 12px 30px rgba(13, 52, 132, 0.26);
-  transform: translateY(-1px);
-}
-
-.loginButton:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.signinHome {
-  padding: 24px;
-}
-
-.signinStage {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(78vmin, 720px);
-  aspect-ratio: 1;
-  opacity: 0.48;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.signinPanel {
-  position: relative;
-  z-index: 2;
-  width: min(92vw, 410px);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(18, 61, 143, 0.98);
-  box-shadow: 0 28px 80px rgba(9, 39, 103, 0.34);
-}
-
-.signinMark {
-  width: min(190px, 54vw);
-  height: 48px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 26px;
-}
-
-.signinMark img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: brightness(0) invert(1);
-}
-
-.signinEyebrow {
-  margin: 0 0 7px;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.signinTitle {
-  margin: 0 0 26px;
-  color: var(--ink);
-  font-size: 40px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.signinForm {
-  display: grid;
-  gap: 14px;
-}
-
-.signinField {
-  display: grid;
-  gap: 8px;
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.signinField input {
-  width: 100%;
-  height: 48px;
-  padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 2px;
-  outline: none;
-  background: #0d347d;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.signinField input::placeholder {
-  color: #cbdcff;
-}
-
-.signinField input:focus {
-  border-color: var(--ink);
-  background: #0a2c6d;
-}
-
-.signinField input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #0d347d inset;
-  -webkit-text-fill-color: var(--ink);
-  caret-color: var(--ink);
-}
-
-.signinInputWrap {
-  position: relative;
-  display: block;
-}
-
-.signinInputWrap input {
-  padding-right: 68px;
-}
-
-.signinReveal {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  min-width: 52px;
-  height: 34px;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  transform: translateY(-50%);
-}
-
-.signinReveal:hover {
-  color: var(--ink);
-}
-
-.signinReveal:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.signinSubmit {
-  width: 100%;
-  height: 48px;
-  margin-top: 4px;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.signinSubmit:hover:not(:disabled) {
-  box-shadow: 0 12px 30px rgba(4, 24, 71, 0.34);
-  transform: translateY(-1px);
-}
-
-.signinSubmit:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.signinSubmit:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.signinDivider {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.signinDivider::before,
-.signinDivider::after {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.24);
-  content: "";
-}
-
-.signinPasskey {
-  width: 100%;
-  height: 48px;
-  border: 1px solid rgba(255, 255, 255, 0.54);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.signinPasskey:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.signinPasskey:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.signinPasskey:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.signinStatus {
-  margin: 2px 0 0;
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.notesPage {
-  width: 100vw;
-  height: 100dvh;
-  min-height: 100svh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: hidden;
-  padding: max(20px, var(--inset-top)) max(24px, var(--inset-right))
-    max(24px, var(--inset-bottom)) max(24px, var(--inset-left));
-  background: var(--canvas);
-}
-
-.notesHeader {
-  width: min(100%, 1180px);
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 0 auto;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.notesIdentity {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.notesEyebrow {
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.notesTitle {
-  margin: 0;
-  color: var(--ink);
-  font-size: 30px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.notesActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.notesActions form {
-  margin: 0;
-}
-
-.notesHomeLink,
-.adminPasskeys,
-.adminSignout {
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.46);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.notesHomeLink:hover,
-.adminPasskeys:hover:not(:disabled),
-.adminSignout:hover {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.notesHomeLink:focus-visible,
-.adminPasskeys:focus-visible,
-.adminSignout:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.adminPasskeys:disabled {
-  opacity: 0.48;
-  cursor: default;
-}
-
-.passkeyDialog {
-  width: min(92vw, 560px);
-  max-width: none;
-  max-height: calc(100dvh - 32px);
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 4px;
-  outline: none;
-  background: var(--canvas-panel);
-  color: var(--ink);
-  box-shadow: 0 32px 100px rgba(4, 22, 65, 0.5);
-}
-
-.passkeyDialog::backdrop {
-  background: rgba(4, 20, 58, 0.62);
-  backdrop-filter: blur(5px);
-}
-
-.passkeyPanel {
-  max-height: calc(100dvh - 34px);
-  display: grid;
-  grid-template-rows: auto minmax(80px, 1fr) auto;
-  overflow: hidden;
-}
-
-.passkeyHeader {
-  min-height: 82px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.passkeyEyebrow {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--ink-muted);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.passkeyHeader h2 {
-  margin: 0;
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.passkeyClose {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 26px;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.passkeyClose:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.passkeyClose:disabled {
-  opacity: 0.48;
-}
-
-.passkeyClose:focus-visible,
-.passkeyRemove:focus-visible,
-.passkeyAdd:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.passkeyList {
-  min-height: 104px;
-  max-height: min(48dvh, 360px);
-  overflow-y: auto;
-  padding: 0 20px;
-}
-
-.passkeyItem {
-  min-height: 78px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border-bottom: 1px solid var(--hairline-soft);
-}
-
-.passkeyDetails {
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.passkeyDetails strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.passkeyDetails span {
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.passkeyRemove {
-  height: 36px;
-  flex: 0 0 auto;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.passkeyRemove:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.passkeyRemove:disabled {
-  opacity: 0.48;
-}
-
-.passkeyEmpty {
-  min-height: 104px;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.passkeyFooter {
-  min-height: 72px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--hairline);
-}
-
-.passkeyStatus {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-}
-
-.passkeyAdd {
-  min-width: 122px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.passkeyAdd:hover:not(:disabled) {
-  box-shadow: 0 10px 24px rgba(4, 24, 71, 0.3);
-  transform: translateY(-1px);
-}
-
-.passkeyAdd:disabled {
-  opacity: 0.52;
-  cursor: default;
-}
-
-.notesWorkspace {
-  width: min(100%, 1180px);
-  min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto 60px;
-  overflow: hidden;
-  margin: 18px auto 0;
-  border: 1px solid rgba(8, 38, 97, 0.34);
-  border-radius: 4px;
-  background: #f8fafc;
-  box-shadow: 0 24px 60px rgba(9, 39, 103, 0.24);
-}
-
-.notesWorkspace:focus-within {
-  border-color: rgba(255, 255, 255, 0.92);
-}
-
-.notesEditor {
-  width: 100%;
-  min-height: 0;
-  padding: 34px 38px;
-  border: 0;
-  outline: none;
-  resize: none;
-  background: #f8fafc;
-  color: #112b5b;
-  caret-color: #123d8f;
-  font-size: 18px;
-  font-weight: 450;
-  line-height: 1.7;
-  letter-spacing: 0;
-  tab-size: 2;
-}
-
-.notesEditor::placeholder {
-  color: #7787a5;
-}
-
-.notesEditor:disabled {
-  color: #687894;
-  cursor: not-allowed;
-}
-
-.notesAttachments {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid #d8e0ec;
-  background: #f2f6fa;
-}
-
-.notesAttachmentsDropping {
-  background: #e4edfa;
-  box-shadow: inset 0 0 0 2px var(--canvas-deep);
-}
-
-.notesAttachmentList {
-  min-width: 0;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.notesAttachment {
-  flex: 0 0 auto;
-  max-width: 260px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 6px 6px 8px;
-  border: 1px solid #d3dcea;
-  border-radius: 3px;
-  background: #ffffff;
-}
-
-.notesAttachmentOpen {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #16305f;
-  text-decoration: none;
-}
-
-.notesAttachmentOpen:hover .notesAttachmentName {
-  text-decoration: underline;
-}
-
-.notesAttachmentOpen:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
-}
-
-.notesAttachmentThumb,
-.notesAttachmentKind {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 2px;
-}
-
-.notesAttachmentThumb {
-  background: #e6edf6;
-  object-fit: cover;
-}
-
-.notesAttachmentKind {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--canvas-deep);
-  color: var(--ink);
-  font-size: 9px;
-  font-weight: 750;
-}
-
-.notesAttachmentText {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.notesAttachmentName {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notesAttachmentSize {
-  color: #52637d;
-  font-size: 11px;
-}
-
-.notesAttachmentRemove {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  background: transparent;
-  color: #52637d;
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.notesAttachmentRemove:hover:not(:disabled) {
-  border-color: #d3dcea;
-  background: #eef3f8;
-  color: #a23333;
-}
-
-.notesAttachmentRemove:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.notesAttachmentRemove:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 1px;
-}
-
-.notesAttachmentBar {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.notesAttachButton {
-  height: 34px;
-  flex: none;
-  padding: 0 14px;
-  border: 1px solid #c3cfe0;
-  border-radius: 3px;
-  background: #ffffff;
-  color: #16305f;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.notesAttachButton:hover:not(:disabled) {
-  border-color: var(--canvas-deep);
-}
-
-.notesAttachButton:disabled {
-  color: #8494ab;
-  cursor: default;
-}
-
-.notesAttachButton:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
-}
-
-.notesFilePicker {
-  display: none;
-}
-
-.notesAttachmentHint {
-  flex: none;
-  color: #52637d;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.notesAttachmentStatus {
-  min-width: 0;
-  margin: 0 0 0 auto;
-  overflow: hidden;
-  color: #52637d;
-  font-size: 12px;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notesFooter {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 18px;
-  padding: 0 12px 0 20px;
-  border-top: 1px solid #d8e0ec;
-  background: #eef3f8;
-  color: #405476;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.notesStatus {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notesStatusError {
-  color: #a23333;
-}
-
-.notesCount {
-  color: #52637d;
-  white-space: nowrap;
-}
-
-.notesSave {
-  min-width: 96px;
-  height: 40px;
-  border: 1px solid var(--canvas-deep);
-  border-radius: 3px;
-  background: var(--canvas-deep);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 750;
-  transition:
-    transform 180ms ease,
-    background-color 180ms ease;
-}
-
-.notesSave:hover:not(:disabled) {
-  background: #0d347d;
-  transform: translateY(-1px);
-}
-
-.notesSave:disabled {
-  border-color: #aab7ca;
-  background: #aab7ca;
-  cursor: default;
-}
-
-.notesSave:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
-}
-
-@media (prefers-contrast: more) {
-  :root {
-    --ink-muted: var(--ink);
-    --hairline: rgba(255, 255, 255, 0.72);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .topRow,
-  .hero,
-  .bottomRow,
-  .signinPanel,
-  .loginButton,
-  .notesHeader,
-  .notesWorkspace {
-    animation: fadeUp 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .signalStage {
-    animation: signalIn 760ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes signalIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -48%) scale(0.94);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
 }
 
 @keyframes flap {
@@ -1298,142 +363,912 @@ textarea {
   animation: flap 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@media (max-width: 900px) {
-  .heroQuote {
-    font-size: 56px;
+/* ---------- Hero ---------- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.heroQuote,
+.notFoundCode,
+.sectionTitle,
+.signinTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+}
+
+.heroLine,
+.notFoundText {
+  margin: 1.4em 0 0;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.cta {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: 6px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(47, 100, 199, 0.45);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.24em;
+}
+
+.hero .cta {
+  margin-top: 1.5em;
+}
+
+.cta:hover {
+  text-decoration-color: var(--cobalt);
+}
+
+.chevron {
+  width: 0.36em;
+  height: 0.54em;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+/* ---------- Services ---------- */
+
+.services {
+  display: grid;
+  gap: 18px;
+}
+
+.servicesGroup {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 4px var(--pad);
+  border-radius: var(--radius-panel);
+  font-size: 1.125rem;
+  letter-spacing: 0;
+  list-style: none;
+}
+
+.service {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: baseline;
+  padding: 20px 0;
+}
+
+.service + .service {
+  border-top: 1px solid var(--hairline);
+}
+
+.serviceName {
+  margin: 0;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.serviceBlurb {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+/* ---------- Contact ---------- */
+
+.contactPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 28px var(--pad);
+  border-radius: var(--radius-panel);
+}
+
+/* A visible slot, not a contact method. See CONTACT in app/site.js. */
+.contactPlaceholder {
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px dashed var(--control-edge);
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+/* ---------- Sign in ---------- */
+
+.signinHome {
+  padding-bottom: 24px;
+}
+
+.signinPanel {
+  width: min(100% + var(--pad) * 2, 24rem + var(--pad) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 26px var(--pad) var(--pad);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass-fill-strong);
+  letter-spacing: 0;
+}
+
+.signinTitle {
+  margin-bottom: 22px;
+}
+
+.signinForm {
+  display: grid;
+  gap: 14px;
+}
+
+.signinField {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.signinField input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--control-fill);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.signinField input::placeholder {
+  color: #5a6a8c;
+  opacity: 1;
+}
+
+.signinField input:focus {
+  border-color: var(--cobalt-deep);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.signinField input:disabled {
+  opacity: 0.6;
+}
+
+.signinField input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #f4f7fd inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+}
+
+.signinInputWrap {
+  position: relative;
+  display: block;
+}
+
+.signinInputWrap input {
+  padding-right: 68px;
+}
+
+.signinReveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  min-width: 52px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: var(--small);
+  font-weight: 600;
+  transform: translateY(-50%);
+}
+
+.signinReveal:hover {
+  color: var(--ink);
+}
+
+.signinReveal:focus-visible {
+  outline-offset: 0;
+}
+
+.signinSubmit,
+.signinPasskey,
+.notesSave,
+.passkeyAdd,
+.passkeyRemove,
+.notesAttachButton {
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.signinSubmit,
+.notesSave,
+.passkeyAdd {
+  border: 1px solid var(--cobalt-deep);
+  background: var(--cobalt-deep);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.signinSubmit:hover:not(:disabled),
+.notesSave:hover:not(:disabled),
+.passkeyAdd:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.signinPasskey,
+.passkeyRemove,
+.notesAttachButton {
+  border: 1px solid var(--control-edge);
+  background: var(--glass-fill-inner);
+  color: var(--ink);
+}
+
+.signinPasskey:hover:not(:disabled),
+.passkeyRemove:hover:not(:disabled),
+.notesAttachButton:hover:not(:disabled) {
+  border-color: var(--cobalt-deep);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.signinSubmit,
+.signinPasskey {
+  width: 100%;
+  height: 48px;
+  font-size: 15px;
+}
+
+.signinSubmit {
+  margin-top: 4px;
+}
+
+.signinSubmit:disabled,
+.signinPasskey:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.signinDivider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.signinDivider::before,
+.signinDivider::after {
+  height: 1px;
+  background: var(--hairline);
+  content: "";
+}
+
+.signinStatus {
+  margin: 2px 0 0;
+  color: var(--danger);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ---------- Notes (private) ---------- */
+
+.notesPage {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  padding: max(12px, var(--inset-top)) max(16px, var(--inset-right))
+    max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
+}
+
+.notesHeader {
+  width: min(100%, 1180px);
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  border-radius: 999px;
+}
+
+.notesIdentity {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.notesEyebrow {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.notesTitle {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.notesPage > .notesTitle,
+.notesPage > .notesStatus {
+  padding: 16px var(--pad) 0;
+}
+
+.notesActions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.notesActions form {
+  margin: 0;
+  display: flex;
+}
+
+.adminPasskeys:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+.passkeyDialog {
+  width: min(92vw, 560px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  outline: none;
+  background-color: rgba(248, 250, 254, 0.9);
+  color: var(--ink);
+}
+
+.passkeyDialog::backdrop {
+  background: var(--scrim);
+  -webkit-backdrop-filter: var(--scrim-filter);
+  backdrop-filter: var(--scrim-filter);
+}
+
+.passkeyPanel {
+  max-height: calc(100dvh - 34px);
+  display: grid;
+  grid-template-rows: auto minmax(80px, 1fr) auto;
+  overflow: hidden;
+}
+
+.passkeyHeader {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 16px 16px 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.passkeyEyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.passkeyHeader h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.passkeyClose {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: 50%;
+  background: var(--glass-fill-inner);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.passkeyClose:hover:not(:disabled) {
+  border-color: var(--cobalt-deep);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.passkeyClose:disabled,
+.passkeyRemove:disabled {
+  opacity: 0.5;
+}
+
+.passkeyList {
+  min-height: 104px;
+  max-height: min(48dvh, 360px);
+  overflow-y: auto;
+  padding: 0 24px;
+}
+
+.passkeyItem {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.passkeyDetails {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.passkeyDetails strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.passkeyDetails span {
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.passkeyRemove {
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  font-size: var(--small);
+}
+
+.passkeyEmpty {
+  min-height: 104px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.passkeyFooter {
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px 14px 24px;
+  border-top: 1px solid var(--hairline);
+}
+
+.passkeyStatus {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.passkeyAdd {
+  min-width: 122px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: var(--small);
+}
+
+.passkeyAdd:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.notesWorkspace {
+  width: min(100%, 1180px);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto 60px;
+  overflow: hidden;
+  margin: 12px auto 0;
+  border-radius: var(--radius-panel);
+  background-color: var(--glass-fill-strong);
+}
+
+.notesWorkspace:focus-within {
+  border-color: rgba(18, 61, 143, 0.42);
+}
+
+.notesEditor {
+  width: 100%;
+  min-height: 0;
+  padding: 30px 34px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--cobalt-deep);
+  font-size: 18px;
+  font-weight: 450;
+  line-height: 1.7;
+  letter-spacing: 0;
+  tab-size: 2;
+}
+
+.notesEditor::placeholder {
+  color: #5a6a8c;
+  opacity: 1;
+}
+
+.notesEditor:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.notesAttachments {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--hairline);
+  background: var(--glass-fill-inner);
+}
+
+.notesAttachmentsDropping {
+  background: rgba(47, 100, 199, 0.14);
+  box-shadow: inset 0 0 0 2px var(--cobalt-deep);
+}
+
+.notesAttachmentList {
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notesAttachment {
+  flex: 0 0 auto;
+  max-width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.notesAttachmentOpen {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.notesAttachmentOpen:hover .notesAttachmentName {
+  text-decoration: underline;
+}
+
+.notesAttachmentOpen:focus-visible {
+  outline-offset: 2px;
+}
+
+.notesAttachmentThumb,
+.notesAttachmentKind {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.notesAttachmentThumb {
+  background: #e3eaf6;
+  object-fit: cover;
+}
+
+.notesAttachmentKind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cobalt-deep);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.notesAttachmentText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notesAttachmentName {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notesAttachmentSize {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.notesAttachmentRemove {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.notesAttachmentRemove:hover:not(:disabled) {
+  border-color: var(--hairline);
+  background: #ffffff;
+  color: var(--danger);
+}
+
+.notesAttachmentRemove:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.notesAttachmentRemove:focus-visible {
+  outline-offset: 1px;
+}
+
+.notesAttachmentBar {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.notesAttachButton {
+  height: 34px;
+  flex: none;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.notesAttachButton:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.notesFilePicker {
+  display: none;
+}
+
+.notesAttachmentHint {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.notesAttachmentStatus {
+  min-width: 0;
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 12px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notesFooter {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 0 10px 0 20px;
+  border-top: 1px solid var(--hairline);
+  background: var(--glass-fill-inner);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.notesStatus {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notesStatusError {
+  color: var(--danger);
+}
+
+.notesCount {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.notesSave {
+  min-width: 96px;
+  height: 40px;
+  font-size: var(--small);
+}
+
+.notesSave:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+/* ---------- Wide: the eagle takes the empty right-hand side ---------- */
+
+@media (min-width: 63.75em) {
+  .signalStage {
+    position: absolute;
+    top: clamp(20px, 5vh, 40px);
+    right: 0;
+    width: min(23.75rem, 100% - var(--measure) - 3rem);
+  }
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 63.74em) {
+  .home {
+    row-gap: 56px;
+    padding-top: 32px;
   }
 
-  .hero {
-    width: min(560px, 72vw);
+  .home > .signalStage {
+    margin-bottom: -24px;
+  }
+
+  /* The sign-in form keeps the whole screen to itself. */
+  .signinStage {
+    display: none;
   }
 }
 
 @media (max-width: 620px) {
+  :root {
+    --gutter: 24px;
+    --pad: 14px;
+    --radius-panel: 24px;
+    scroll-padding-top: 76px;
+  }
+
+  .page {
+    padding-top: max(10px, var(--inset-top));
+  }
+
+  .siteHeader {
+    top: max(10px, var(--inset-top));
+    min-height: 48px;
+    gap: 12px;
+  }
+
+  .siteNav {
+    gap: 15px;
+  }
+
   .home {
-    padding: max(16px, var(--inset-top)) max(16px, var(--inset-right))
-      max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
+    row-gap: 48px;
+    padding: 28px 0 56px;
   }
 
-  .topRow {
-    top: max(14px, var(--inset-top));
-    right: max(16px, var(--inset-right));
-    left: max(16px, var(--inset-left));
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
+  .service {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+    padding: 18px 0;
   }
 
-  .wordmark {
-    font-size: 16px;
+  .contactPanel {
+    padding: 22px var(--pad);
   }
 
-  .wordmarkMark {
-    width: 21px;
-    transform: scale(0.88);
-    transform-origin: left center;
-  }
-
-  .siteStatus {
-    display: none;
-  }
-
-  .topSignin {
-    grid-column: 2;
-    min-width: 124px;
-    height: 40px;
-  }
-
-  .topSignin::after {
-    width: 32px;
-    height: 32px;
-  }
-
-  .signalStage {
-    top: 37%;
-    width: min(88vw, 350px);
-  }
-
-  .hero {
-    bottom: max(66px, calc(48px + var(--inset-bottom)));
-    left: max(16px, var(--inset-left));
-    width: calc(100vw - 32px - var(--inset-left) - var(--inset-right));
-    gap: 14px;
-  }
-
-  .heroQuote {
-    font-size: 42px;
-  }
-
-  .heroSignin {
-    min-width: 158px;
-    height: 40px;
-  }
-
-  .heroSignin::after {
-    width: 32px;
-    height: 32px;
-  }
-
-  .bottomRow {
-    right: max(16px, var(--inset-right));
-    bottom: max(16px, var(--inset-bottom));
-    left: max(16px, var(--inset-left));
-    gap: 10px;
-    font-size: 10px;
-  }
-
-  .loginButton {
-    top: max(14px, var(--inset-top));
-    left: max(16px, var(--inset-left));
-    min-height: 40px;
+  .signinHome {
+    padding: 24px 0 16px;
   }
 
   .signinPanel {
-    width: 100%;
-    max-width: 390px;
-    padding: 28px;
-  }
-
-  .signinTitle {
-    font-size: 36px;
-  }
-
-  .notFoundCode {
-    font-size: 112px;
+    padding-top: 22px;
   }
 
   .notesPage {
-    padding: max(12px, var(--inset-top)) max(12px, var(--inset-right))
-      max(12px, var(--inset-bottom)) max(12px, var(--inset-left));
+    padding: max(10px, var(--inset-top)) max(10px, var(--inset-right))
+      max(10px, var(--inset-bottom)) max(10px, var(--inset-left));
   }
 
   .notesHeader {
-    min-height: 50px;
-    gap: 14px;
-    padding-bottom: 12px;
+    min-height: 48px;
+    gap: 10px;
   }
 
   .notesIdentity {
     gap: 8px;
   }
 
-  .notesEyebrow {
-    font-size: 10px;
-  }
-
-  .notesTitle {
-    font-size: 25px;
-  }
-
   .notesActions {
-    gap: 7px;
-  }
-
-  .notesHomeLink,
-  .adminPasskeys,
-  .adminSignout {
-    height: 38px;
-    padding: 0 11px;
-    font-size: 12px;
+    gap: 13px;
   }
 
   .passkeyDialog {
@@ -1447,21 +1282,21 @@ textarea {
 
   .passkeyHeader,
   .passkeyFooter {
-    padding-right: 14px;
-    padding-left: 14px;
+    padding-right: 12px;
+    padding-left: 18px;
   }
 
   .passkeyList {
-    padding: 0 14px;
+    padding: 0 18px;
   }
 
   .notesWorkspace {
     grid-template-rows: minmax(0, 1fr) auto 56px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .notesEditor {
-    padding: 24px 18px;
+    padding: 22px 18px;
     font-size: 16px;
     line-height: 1.65;
   }
@@ -1482,7 +1317,7 @@ textarea {
   .notesFooter {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
-    padding: 0 8px 0 14px;
+    padding: 0 8px 0 16px;
   }
 
   .notesCount {
@@ -1491,141 +1326,40 @@ textarea {
 
   .notesSave {
     min-width: 88px;
-    height: 40px;
   }
 }
 
-@media (max-height: 620px) and (min-width: 621px) {
-  .signalStage {
-    top: 46%;
-    width: min(58vmin, 360px);
-  }
-
-  .hero {
-    bottom: max(54px, calc(40px + var(--inset-bottom)));
+@media (max-width: 359px) {
+  .siteNav {
     gap: 12px;
   }
 
-  .heroQuote {
-    font-size: 48px;
-  }
-
-  .heroSignin {
-    height: 40px;
-  }
-
-  .heroSignin::after {
-    width: 32px;
-    height: 32px;
-  }
-
-  .signinPanel {
-    padding: 22px 26px;
-  }
-
-  .signinMark {
-    width: 150px;
-    height: 34px;
-    margin-bottom: 14px;
-  }
-
-  .signinTitle {
-    margin-bottom: 18px;
-    font-size: 32px;
-  }
-
-  .signinForm {
-    gap: 10px;
-  }
-
-  .signinField {
-    gap: 6px;
-  }
-
-  .signinField input,
-  .signinSubmit,
-  .signinPasskey {
-    height: 44px;
-  }
-
-  .notesPage {
-    padding: max(12px, var(--inset-top)) max(20px, var(--inset-right))
-      max(16px, var(--inset-bottom)) max(20px, var(--inset-left));
-  }
-
   .notesHeader {
-    min-height: 46px;
-    padding-bottom: 10px;
+    gap: 8px;
   }
 
-  .notesTitle {
-    font-size: 26px;
-  }
-
-  .notesWorkspace {
-    grid-template-rows: minmax(0, 1fr) auto 52px;
-    margin-top: 10px;
-  }
-
-  .notesEditor {
-    padding: 22px 28px;
-    font-size: 16px;
-  }
-
-  .notesFooter {
-    padding-left: 16px;
+  .notesActions {
+    gap: 10px;
   }
 }
 
-@media (max-height: 680px) and (max-width: 620px) {
-  .signalStage {
-    top: 34%;
-    width: min(72vw, 280px);
-  }
+/* ---------- Short screens: keep the sign-in form in one view ---------- */
 
-  .hero {
-    bottom: max(54px, calc(40px + var(--inset-bottom)));
-    gap: 10px;
-  }
-
-  .heroQuote {
-    font-size: 36px;
-  }
-
-  .heroSignin {
-    height: 38px;
-  }
-
-  .heroSignin::after {
-    width: 30px;
-    height: 30px;
-  }
-
-  .bottomRow {
-    bottom: max(12px, var(--inset-bottom));
+@media (max-height: 680px) {
+  .signinHome {
+    padding-top: 20px;
   }
 
   .signinPanel {
-    padding: 20px 22px;
-  }
-
-  .signinMark {
-    width: 132px;
-    height: 30px;
-    margin-bottom: 12px;
-  }
-
-  .signinEyebrow {
-    margin-bottom: 4px;
+    padding-top: 18px;
   }
 
   .signinTitle {
-    margin-bottom: 16px;
-    font-size: 30px;
+    margin-bottom: 14px;
   }
 
   .signinForm {
-    gap: 9px;
+    gap: 10px;
   }
 
   .signinField {
@@ -1635,26 +1369,16 @@ textarea {
   .signinField input,
   .signinSubmit,
   .signinPasskey {
-    height: 42px;
-  }
-
-  .notesPage {
-    padding: max(10px, var(--inset-top)) max(12px, var(--inset-right))
-      max(12px, var(--inset-bottom)) max(12px, var(--inset-left));
-  }
-
-  .notesHeader {
-    min-height: 42px;
-    padding-bottom: 9px;
+    height: 44px;
   }
 
   .notesWorkspace {
-    grid-template-rows: minmax(0, 1fr) auto 50px;
-    margin-top: 9px;
+    grid-template-rows: minmax(0, 1fr) auto 52px;
   }
 
   .notesEditor {
-    padding: 18px;
+    padding-top: 18px;
+    padding-bottom: 18px;
   }
 
   .notesSave {
@@ -1662,35 +1386,122 @@ textarea {
   }
 }
 
-@media print {
-  html,
-  body {
-    overflow: visible;
-    background: #ffffff;
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
   }
 
+  .chevron {
+    transition: transform 180ms ease;
+  }
+
+  .cta:hover .chevron {
+    transform: translateX(3px);
+  }
+
+  .navLink,
+  .cta,
+  .notesHomeLink,
+  .adminPasskeys,
+  .adminSignout {
+    transition: text-decoration-color 160ms ease;
+  }
+}
+
+/* ---------- Solid fallbacks ---------- */
+
+/* No backdrop-filter: nothing blurs what is behind a panel, so the panel
+   itself has to be opaque enough to carry its text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --canvas: #ffffff;
-    --canvas-deep: #000000;
+    --glass-fill: rgba(248, 250, 254, 0.94);
+    --glass-fill-strong: rgba(251, 252, 254, 0.97);
+    --glass-edge: rgba(18, 61, 143, 0.16);
+    --scrim: rgba(12, 34, 80, 0.5);
+  }
+
+  .passkeyDialog {
+    background-color: #f8fafe;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: #f7f9fd;
+    --glass-fill-strong: #fbfcfe;
+    --glass-fill-inner: #f1f5fb;
+    --glass-edge: rgba(18, 61, 143, 0.18);
+    --glass-filter: none;
+    --glass-sheen: none;
+    --control-fill: #ffffff;
+    --scrim: rgba(12, 34, 80, 0.55);
+    --scrim-filter: none;
+  }
+
+  .passkeyDialog {
+    background-color: #f8fafe;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-muted: var(--ink);
+    --hairline: rgba(12, 34, 80, 0.55);
+    --control-edge: var(--ink);
+    --underline: currentColor;
+    --glass-fill: #ffffff;
+    --glass-fill-strong: #ffffff;
+    --glass-fill-inner: #ffffff;
+    --glass-edge: var(--ink);
+    --glass-filter: none;
+    --glass-sheen: none;
+    --control-fill: #ffffff;
+    --scrim-filter: none;
+  }
+
+  .passkeyDialog {
+    background-color: #ffffff;
+  }
+}
+
+@media (forced-colors: active) {
+  .eagleWrap::after,
+  .eagleMark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  :root {
     --ink: #000000;
     --ink-muted: #222222;
-  }
-
-  .home {
-    min-height: 90vh;
-    height: auto;
+    --glass-fill: transparent;
+    --glass-fill-strong: transparent;
+    --glass-filter: none;
+    --glass-sheen: none;
+    --glass-light: 0 0 0 0 transparent;
+    --glass-shadow: 0 0 0 0 transparent;
     background: #ffffff;
   }
 
+  body::before,
   .signalField {
     display: none;
   }
 
-  .eagleWrap::after {
-    display: none;
+  .siteHeader {
+    position: static;
   }
 
-  .eagle {
-    opacity: 1;
+  .page {
+    min-height: 0;
+  }
+
+  .eagleWrap::after,
+  .eagleMark {
+    background: #000000;
   }
 }

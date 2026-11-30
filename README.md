@@ -2,8 +2,47 @@
 
 One page. One eagle. Live at [www.emir.com.au](https://www.emir.com.au).
 
-A single-screen Next.js site with a centered eagle signal, precise white type,
-no scrolling, and a password-protected private page.
+The personal homepage of a web, SEO and advertising consultant: a one-page
+Next.js site with a short statement, three services, a contact panel, and a
+password-protected private page.
+
+## Design
+
+A quiet, left-aligned column of body-sized type on a pale mist background with
+a soft cobalt wash, under frosted "liquid glass" panels (the header, the
+services group, the contact panel, the sign-in card, and the notes workspace).
+The eagle and its signal are the personal mark beside the text, not a
+full-screen canvas. The page scrolls down; it must never scroll sideways.
+
+- Every glass surface reads its fill, edge, and blur from the `--glass-*`
+  custom properties at the top of `app/globals.css`. Browsers without
+  `backdrop-filter`, and visitors who ask for reduced transparency or more
+  contrast, get solid panels from the fallback blocks at the end of that file.
+- Text must meet WCAG AA against what is really painted behind it. axe cannot
+  see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
+  screenshots, at every scroll position the sticky header can cover.
+- `THEME_COLOR` in `app/site.js` is the page background. The browser chrome,
+  the manifest, the social card, and `--mist` in the stylesheet must match it;
+  a test checks that they do.
+
+### Content rules
+
+The public pages say only what is true and already decided: the wordmark, the
+statement, the consultant line, the three services (what each one is, with no
+results, clients, tools, or prices), and `emir.com.au`. Do not add a street
+address, phone number, email address, social links, testimonials, or
+`LocalBusiness` structured data.
+
+**Contact is a placeholder.** There is no public contact method yet, so the
+contact panel shows the visible text "Placeholder: contact method to be
+added." To replace it, set `CONTACT` in `app/site.js`:
+
+```js
+export const CONTACT = { href: "mailto:…", label: "Email …" };
+```
+
+The panel then renders that link, and the tests switch from requiring the
+placeholder to requiring the link.
 
 ## Commands
 
@@ -89,11 +128,15 @@ its passkey provider. Redis stores only the public credential, transport
 metadata, signature counter, and five-minute one-time challenges.
 
 The public pages show no date. **Do not reintroduce one — no clocks, midnight
-timers, or "current date" logic on the homepage or the social card.**
+timers, copyright year, or "current date" logic on the homepage or the social
+card.**
 
 ## Structure
 
-- `app/page.jsx` — the eagle signal, statement, and sign-in CTA
+- `app/page.jsx` — the homepage: statement, eagle signal, services, contact
+- `app/site.js` — name, description, theme color, and the `CONTACT` placeholder
+- `app/site-header.jsx` — the glass header shared by the public pages
+- `app/globals.css` — the whole theme, including the solid fallbacks
 - `app/signal-field.jsx` — responsive canvas signal with reduced-motion support
 - `app/signin/` — username/password sign-in (server action, revocable session cookie)
 - `app/admin/` — protected private notes editor and attachment tray

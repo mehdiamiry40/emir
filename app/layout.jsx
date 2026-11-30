@@ -18,7 +18,8 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: SITE_NAME,
-    statusBarStyle: "black-translucent",
+    // The page background is pale, so the status bar needs dark text.
+    statusBarStyle: "default",
   },
 };
 
