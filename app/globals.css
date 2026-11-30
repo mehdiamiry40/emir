@@ -1,11 +1,16 @@
 /*
- * EMIR — a night stage, vivid orbs and liquid glass.
+ * EMIR — a night stage, navy and orange orbs, and liquid glass.
  *
- * Stage: the page is deep navy. Large colour orbs sit behind every section, in
- * layers that belong to the document (not to the viewport), so the colour runs
- * from the top of the page to the bottom and a full-page capture has no seam.
- * Each layer fades out at its own top and bottom edge and overlaps its
- * neighbours, so no orb is ever cut by a straight line.
+ * Palette: one navy and one orange, each with its darker step. Every colour on
+ * the page is one of those four, the night built from the navy, or white (pure,
+ * or with a little of the navy in it for quieter type). The one exception is
+ * --danger, the colour of an error message.
+ *
+ * Stage: the page is deep navy. Large navy and orange orbs sit behind every
+ * section, in layers that belong to the document (not to the viewport), so the
+ * colour runs from the top of the page to the bottom and a full-page capture
+ * has no seam. Each layer fades out at its own top and bottom edge and overlaps
+ * its neighbours, so no orb is ever cut by a straight line.
  *
  * Glass: every pane reads its fill, rim, sheen and blur from the --glass-*
  * properties, so the solid fallbacks at the end of this file change them once.
@@ -18,41 +23,50 @@
 :root {
   color-scheme: dark;
 
-  /* The stage. --night matches THEME_COLOR in app/site.js. */
-  --night: #070b1f;
+  /* The palette, as channels so each use sets its own alpha. These match
+     BRAND_NAVY, BRAND_NAVY_DEEP, BRAND_COLOR and BRAND_COLOR_DEEP in
+     app/site.js; a test checks that they do. */
+  --navy: 30 37 164; /* #1e25a4 */
+  --navy-deep: 23 29 132; /* #171d84 */
+  --orange: 225 102 51; /* #e16633 */
+  --orange-deep: 193 74 34; /* #c14a22 */
+
+  /* The stage: --navy-deep at three tenths of its brightness. --night matches
+     THEME_COLOR in app/site.js. */
+  --night: #070928;
   /* The same colour as channels, for the fades that end in it. */
-  --night-channels: 7 11 31;
+  --night-channels: 7 9 40;
 
-  /* Orb hues, as channels so each use sets its own alpha. */
-  --cobalt: 47 100 199;
-  --electric: 64 128 255;
-  --violet: 124 58 255;
-  --teal: 16 196 180;
-  --ember: 255 116 66;
-  --rose: 255 56 140;
-
-  /* Type. Both pass WCAG AA on glass over the brightest orb. */
-  --ink: #f6f8ff;
-  --ink-muted: #d3dbf6;
-  --ink-on-light: #0a1440;
-  --signal: #a9c6ff;
+  /* Type. Both pass WCAG AA on glass over the brightest orb. --ink-muted is
+     white with a sixth of the navy in it. */
+  --ink: #ffffff;
+  --ink-muted: #d9daf0;
+  /* Placeholder type: white with three tenths of the navy in it. */
+  --ink-placeholder: #bcbee4;
+  /* Type on a lit surface. White on --orange misses AA, and dark type on it
+     fails wherever a shadow falls across it (the sticky bar's does), so a
+     surface that carries type is --orange-deep and its type is white: AA as it
+     stands, and more under a shadow. */
+  --ink-on-lit: #ffffff;
+  --signal: rgb(var(--orange));
   --danger: #ffb8be;
 
   --hairline: rgb(255 255 255 / 0.14);
   --control-edge: rgb(255 255 255 / 0.46);
-  --focus: #ffffff;
+  --focus: rgb(var(--orange));
+  --focus-offset: 3px;
 
   /* A navy body under a wash of light: dark enough to carry white type over a
      bright orb, clear enough that the orb still shows through. */
-  --glass-fill: rgb(9 14 42 / 0.3);
-  --glass-fill-strong: rgb(8 12 36 / 0.44);
-  /* The sticky bar passes over everything, the white call to action included,
+  --glass-fill: rgb(var(--night-channels) / 0.3);
+  --glass-fill-strong: rgb(var(--night-channels) / 0.46);
+  /* The sticky bar passes over everything, the orange call to action included,
      so it carries the most body. */
-  --glass-fill-bar: rgb(8 12 36 / 0.56);
+  --glass-fill-bar: rgb(var(--night-channels) / 0.58);
   --glass-fill-inner: rgb(255 255 255 / 0.07);
   --glass-edge: rgb(255 255 255 / 0.13);
-  --glass-filter: blur(30px) saturate(200%) brightness(1.14);
-  /* Light pooled in the upper-left corner, and a cooler bounce in the lower right. */
+  --glass-filter: blur(30px) saturate(160%) brightness(1.06);
+  /* Light pooled in the upper-left corner, and a fainter bounce in the lower right. */
   --glass-sheen:
     radial-gradient(
       130% 110% at 0% 0%,
@@ -62,36 +76,40 @@
     ),
     radial-gradient(
       90% 80% at 100% 100%,
-      rgb(150 185 255 / 0.13) 0%,
-      rgb(150 185 255 / 0) 62%
+      rgb(255 255 255 / 0.07) 0%,
+      rgb(255 255 255 / 0) 62%
     );
-  /* The rim: brightest where the light lands, top and left, returning faintly
-     along the opposite corner. */
+  /* The rim: white where the light lands, top and left, and the orange coming
+     back along the opposite corner. */
   --glass-rim: linear-gradient(
     138deg,
     rgb(255 255 255 / 0.78) 0%,
     rgb(255 255 255 / 0.3) 16%,
     rgb(255 255 255 / 0.08) 42%,
-    rgb(255 255 255 / 0.06) 62%,
-    rgb(255 255 255 / 0.38) 100%
+    rgb(var(--orange) / 0.1) 64%,
+    rgb(var(--orange) / 0.95) 100%
   );
-  /* A specular line on the top edge, light spilling in under it, and colour
+  /* A specular line on the top edge, light spilling in under it, and a little
      pooling inside the bottom edge. */
   --glass-light:
     inset 0 0 0 1px var(--glass-edge),
     inset 0 1px 0 rgb(255 255 255 / 0.3),
     inset 0 20px 30px -22px rgb(255 255 255 / 0.26),
-    inset 0 -16px 28px -20px rgb(140 178 255 / 0.3);
+    inset 0 -16px 28px -20px rgb(255 255 255 / 0.16);
   --glass-shadow:
-    0 34px 70px -34px rgb(0 2 16 / 0.9),
-    0 14px 28px -18px rgb(0 2 16 / 0.7);
-  --control-fill: rgb(3 6 24 / 0.5);
-  --scrim: rgb(3 5 18 / 0.62);
+    0 34px 70px -34px rgb(2 3 12 / 0.9),
+    0 14px 28px -18px rgb(2 3 12 / 0.7);
+  --control-fill: rgb(var(--night-channels) / 0.62);
+  --scrim: rgb(var(--night-channels) / 0.7);
   --scrim-filter: blur(10px);
 
-  /* The call to action is the one lit surface on the page. */
-  --lit: linear-gradient(180deg, #ffffff 0%, #dbe6ff 100%);
-  --lit-hover: linear-gradient(180deg, #ffffff 0%, #f1f5ff 100%);
+  /* The lit surfaces (the call to action, the step numbers, the primary
+     buttons): the orange's darker step, flat, so the white type on it keeps one
+     contrast from edge to edge, with a rim and a halo of the orange itself.
+     Under the pointer the face takes a fifth of the night. */
+  --lit: rgb(var(--orange-deep));
+  --lit-hover: linear-gradient(rgb(var(--night-channels) / 0.22) 0 0) rgb(var(--orange-deep));
+  --lit-light: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1.5px rgb(var(--orange));
 
   --gutter: clamp(1rem, 4vw, 2.5rem);
   --container: 75rem;
@@ -152,14 +170,26 @@ textarea {
   font: inherit;
 }
 
+/* White on --orange misses AA, so a selection takes the darker step. */
 ::selection {
-  background: rgb(var(--electric) / 0.6);
+  background: rgb(var(--orange-deep));
   color: #ffffff;
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  outline-offset: var(--focus-offset);
+}
+
+/* The ring is seated in a track of night, two pixels wider than the ring on
+   either side, so it shows on glass and over an orange glow as clearly as on
+   the bare stage. A control with a shadow of its own names it in --own-shadow
+   and keeps it. (:root is here for its weight: this has to beat a control's
+   own box-shadow.) */
+:root :focus-visible {
+  box-shadow:
+    var(--own-shadow, 0 0 0 0 transparent),
+    0 0 0 calc(var(--focus-offset) + 4px) var(--night);
 }
 
 /* ---------- Stage: the orbs ---------- */
@@ -184,10 +214,13 @@ textarea {
   z-index: -1;
   background-repeat: no-repeat;
   /* A smoothstep fade to nothing at the layer's top and bottom edge, so a
-     layer never ends on a line and the page begins and ends in plain night. */
+     layer never ends on a line and the page begins and ends in plain night.
+     The fade reaches nothing two pixels inside each edge: a pool of night at
+     a trace of alpha still rounds a level darker than the night under it. */
   --stage-mask: linear-gradient(
     to bottom,
     rgb(0 0 0 / 0) 0,
+    rgb(0 0 0 / 0) 2px,
     rgb(0 0 0 / 0.043) calc(var(--fade-top, var(--fade)) * 0.125),
     rgb(0 0 0 / 0.156) calc(var(--fade-top, var(--fade)) * 0.25),
     rgb(0 0 0 / 0.316) calc(var(--fade-top, var(--fade)) * 0.375),
@@ -204,6 +237,7 @@ textarea {
     rgb(0 0 0 / 0.316) calc(100% - var(--fade-bottom, var(--fade)) * 0.375),
     rgb(0 0 0 / 0.156) calc(100% - var(--fade-bottom, var(--fade)) * 0.25),
     rgb(0 0 0 / 0.043) calc(100% - var(--fade-bottom, var(--fade)) * 0.125),
+    rgb(0 0 0 / 0) calc(100% - 2px),
     rgb(0 0 0 / 0) 100%
   );
   -webkit-mask-image: var(--stage-mask);
@@ -212,32 +246,28 @@ textarea {
   pointer-events: none;
 }
 
-/* Hero: an electric halo behind the eagle, violet and cobalt under the header,
-   teal and rose low on either side. It starts at the very top of the document. */
+/* Hero: navy in all four corners, and night in the middle, where the emblem
+   throws its own orange light. It starts at the very top of the document. */
 .pageHome .hero::before {
   --fade-top: 6.5rem;
   top: calc(var(--header-space) * -1);
   bottom: calc(var(--bleed) * -1);
   background-image:
     radial-gradient(
-      calc(46 * var(--orb)) calc(34 * var(--orb)) at 50% 34%,
-      rgb(var(--electric) / 0.66) 0%, rgb(var(--electric) / 0.488) 22%, rgb(var(--electric) / 0.238) 45%, rgb(var(--electric) / 0.066) 70%, rgb(var(--electric) / 0) 100%
+      calc(44 * var(--orb)) calc(28 * var(--orb)) at 10% 10%,
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
-      calc(40 * var(--orb)) calc(30 * var(--orb)) at 91% 15%,
-      rgb(var(--violet) / 0.84) 0%, rgb(var(--violet) / 0.622) 22%, rgb(var(--violet) / 0.302) 45%, rgb(var(--violet) / 0.084) 70%, rgb(var(--violet) / 0) 100%
+      calc(42 * var(--orb)) calc(30 * var(--orb)) at 93% 13%,
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
-      calc(42 * var(--orb)) calc(26 * var(--orb)) at 14% 13%,
-      rgb(var(--cobalt) / 0.7) 0%, rgb(var(--cobalt) / 0.518) 22%, rgb(var(--cobalt) / 0.252) 45%, rgb(var(--cobalt) / 0.07) 70%, rgb(var(--cobalt) / 0) 100%
+      calc(34 * var(--orb)) calc(28 * var(--orb)) at 0% 72%,
+      rgb(var(--navy-deep) / 1) 0%, rgb(var(--navy-deep) / 0.74) 22%, rgb(var(--navy-deep) / 0.36) 45%, rgb(var(--navy-deep) / 0.1) 70%, rgb(var(--navy-deep) / 0) 100%
     ),
     radial-gradient(
-      calc(32 * var(--orb)) calc(28 * var(--orb)) at 2% 67%,
-      rgb(var(--teal) / 0.6) 0%, rgb(var(--teal) / 0.444) 22%, rgb(var(--teal) / 0.216) 45%, rgb(var(--teal) / 0.06) 70%, rgb(var(--teal) / 0) 100%
-    ),
-    radial-gradient(
-      calc(30 * var(--orb)) calc(26 * var(--orb)) at 99% 72%,
-      rgb(var(--rose) / 0.56) 0%, rgb(var(--rose) / 0.414) 22%, rgb(var(--rose) / 0.202) 45%, rgb(var(--rose) / 0.056) 70%, rgb(var(--rose) / 0) 100%
+      calc(32 * var(--orb)) calc(28 * var(--orb)) at 100% 76%,
+      rgb(var(--navy) / 0.95) 0%, rgb(var(--navy) / 0.703) 22%, rgb(var(--navy) / 0.342) 45%, rgb(var(--navy) / 0.095) 70%, rgb(var(--navy) / 0) 100%
     );
 }
 
@@ -246,73 +276,89 @@ textarea {
   bottom: calc(var(--bleed) * -1);
 }
 
-/* Services: a different hue behind each card. */
+/* Services: navy behind the first two cards, orange in the third card's
+   upper right, clear of its type. */
 .pageHome .services::before {
   background-image:
     radial-gradient(
-      calc(30 * var(--orb)) calc(24 * var(--orb)) at var(--orb-a),
-      rgb(var(--teal) / 0.62) 0%, rgb(var(--teal) / 0.459) 22%, rgb(var(--teal) / 0.223) 45%, rgb(var(--teal) / 0.062) 70%, rgb(var(--teal) / 0) 100%
+      calc(24 * var(--orb)) calc(20 * var(--orb)) at var(--orb-c),
+      rgb(var(--orange) / 0.92) 0%, rgb(var(--orange) / 0.681) 22%, rgb(var(--orange) / 0.331) 45%, rgb(var(--orange) / 0.092) 70%, rgb(var(--orange) / 0) 100%
+    ),
+    radial-gradient(
+      calc(36 * var(--orb)) calc(30 * var(--orb)) at var(--orb-c),
+      rgb(var(--night-channels) / 0.94) 0%, rgb(var(--night-channels) / 0.86) 34%, rgb(var(--night-channels) / 0.56) 58%, rgb(var(--night-channels) / 0.18) 80%, rgb(var(--night-channels) / 0) 100%
+    ),
+    radial-gradient(
+      calc(32 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
       calc(32 * var(--orb)) calc(26 * var(--orb)) at var(--orb-b),
-      rgb(var(--violet) / 0.86) 0%, rgb(var(--violet) / 0.636) 22%, rgb(var(--violet) / 0.31) 45%, rgb(var(--violet) / 0.086) 70%, rgb(var(--violet) / 0) 100%
-    ),
-    radial-gradient(
-      calc(28 * var(--orb)) calc(22 * var(--orb)) at var(--orb-c),
-      rgb(var(--ember) / 0.56) 0%, rgb(var(--ember) / 0.414) 22%, rgb(var(--ember) / 0.202) 45%, rgb(var(--ember) / 0.056) 70%, rgb(var(--ember) / 0) 100%
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
       calc(36 * var(--orb)) calc(22 * var(--orb)) at var(--orb-d),
-      rgb(var(--electric) / 0.6) 0%, rgb(var(--electric) / 0.444) 22%, rgb(var(--electric) / 0.216) 45%, rgb(var(--electric) / 0.06) 70%, rgb(var(--electric) / 0) 100%
+      rgb(var(--navy-deep) / 1) 0%, rgb(var(--navy-deep) / 0.74) 22%, rgb(var(--navy-deep) / 0.36) 45%, rgb(var(--navy-deep) / 0.1) 70%, rgb(var(--navy-deep) / 0) 100%
     );
   --orb-a: 12% 56%;
-  --orb-b: 50% 72%;
-  --orb-c: 90% 50%;
-  --orb-d: 64% 28%;
+  --orb-b: 42% 68%;
+  --orb-c: 86% 47%;
+  --orb-d: 30% 22%;
 }
 
 .pageHome .process::before {
   background-image:
     radial-gradient(
-      calc(40 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
-      rgb(var(--electric) / 0.76) 0%, rgb(var(--electric) / 0.562) 22%, rgb(var(--electric) / 0.274) 45%, rgb(var(--electric) / 0.076) 70%, rgb(var(--electric) / 0) 100%
+      calc(42 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
       calc(26 * var(--orb)) calc(22 * var(--orb)) at var(--orb-b),
-      rgb(var(--rose) / 0.5) 0%, rgb(var(--rose) / 0.37) 22%, rgb(var(--rose) / 0.18) 45%, rgb(var(--rose) / 0.05) 70%, rgb(var(--rose) / 0) 100%
+      rgb(var(--navy-deep) / 1) 0%, rgb(var(--navy-deep) / 0.74) 22%, rgb(var(--navy-deep) / 0.36) 45%, rgb(var(--navy-deep) / 0.1) 70%, rgb(var(--navy-deep) / 0) 100%
     ),
     radial-gradient(
-      calc(28 * var(--orb)) calc(22 * var(--orb)) at var(--orb-c),
-      rgb(var(--teal) / 0.52) 0%, rgb(var(--teal) / 0.385) 22%, rgb(var(--teal) / 0.187) 45%, rgb(var(--teal) / 0.052) 70%, rgb(var(--teal) / 0) 100%
+      calc(30 * var(--orb)) calc(22 * var(--orb)) at var(--orb-c),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     );
-  --orb-a: 30% 54%;
-  --orb-b: 4% 30%;
-  --orb-c: 96% 62%;
+  --orb-a: 40% 54%;
+  --orb-b: 2% 30%;
+  --orb-c: 98% 44%;
 }
 
-/* Contact: the footer is short, so this layer stops inside it. */
+/* Contact: orange in the panel's lower left, away from the light pooled in its
+   upper left, and navy through the rest. The footer is short, so this layer
+   stops inside it. */
 .pageHome .contact::before {
   bottom: -4rem;
   --fade-bottom: 8rem;
   background-image:
     radial-gradient(
-      calc(36 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
-      rgb(var(--violet) / 0.84) 0%, rgb(var(--violet) / 0.622) 22%, rgb(var(--violet) / 0.302) 45%, rgb(var(--violet) / 0.084) 70%, rgb(var(--violet) / 0) 100%
+      calc(24 * var(--orb)) calc(20 * var(--orb)) at var(--orb-c),
+      rgb(var(--orange) / 0.92) 0%, rgb(var(--orange) / 0.681) 22%, rgb(var(--orange) / 0.331) 45%, rgb(var(--orange) / 0.092) 70%, rgb(var(--orange) / 0) 100%
     ),
     radial-gradient(
-      calc(40 * var(--orb)) calc(24 * var(--orb)) at var(--orb-b),
-      rgb(var(--electric) / 0.7) 0%, rgb(var(--electric) / 0.518) 22%, rgb(var(--electric) / 0.252) 45%, rgb(var(--electric) / 0.07) 70%, rgb(var(--electric) / 0) 100%
+      calc(36 * var(--orb)) calc(30 * var(--orb)) at var(--orb-c),
+      rgb(var(--night-channels) / 0.94) 0%, rgb(var(--night-channels) / 0.86) 34%, rgb(var(--night-channels) / 0.56) 58%, rgb(var(--night-channels) / 0.18) 80%, rgb(var(--night-channels) / 0) 100%
     ),
     radial-gradient(
-      calc(26 * var(--orb)) calc(20 * var(--orb)) at var(--orb-c),
-      rgb(var(--ember) / 0.5) 0%, rgb(var(--ember) / 0.37) 22%, rgb(var(--ember) / 0.18) 45%, rgb(var(--ember) / 0.05) 70%, rgb(var(--ember) / 0) 100%
+      calc(38 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
+    ),
+    radial-gradient(
+      calc(36 * var(--orb)) calc(24 * var(--orb)) at var(--orb-b),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
+    ),
+    radial-gradient(
+      calc(28 * var(--orb)) calc(22 * var(--orb)) at var(--orb-d),
+      rgb(var(--navy-deep) / 1) 0%, rgb(var(--navy-deep) / 0.74) 22%, rgb(var(--navy-deep) / 0.36) 45%, rgb(var(--navy-deep) / 0.1) 70%, rgb(var(--navy-deep) / 0) 100%
     );
-  --orb-a: 22% 50%;
-  --orb-b: 66% 62%;
-  --orb-c: 94% 38%;
+  --orb-a: 52% 46%;
+  --orb-b: 88% 62%;
+  --orb-c: 12% 78%;
+  --orb-d: 4% 24%;
 }
 
-/* A cobalt horizon behind the footer. The page ends in plain night. */
+/* A navy horizon behind the footer. The page ends in plain night. */
 .pageHome::after {
   --fade-top: 9rem;
   --fade-bottom: 6rem;
@@ -320,8 +366,8 @@ textarea {
   height: 28rem;
   background-image:
     radial-gradient(
-      calc(64 * var(--orb)) calc(12 * var(--orb)) at 50% 62%,
-      rgb(var(--cobalt) / 0.72) 0%, rgb(var(--cobalt) / 0.533) 22%, rgb(var(--cobalt) / 0.259) 45%, rgb(var(--cobalt) / 0.072) 70%, rgb(var(--cobalt) / 0) 100%
+      calc(44 * var(--orb)) calc(12 * var(--orb)) at 62% 62%,
+      rgb(var(--navy) / 0.9) 0%, rgb(var(--navy) / 0.666) 22%, rgb(var(--navy) / 0.324) 45%, rgb(var(--navy) / 0.09) 70%, rgb(var(--navy) / 0) 100%
     );
 }
 
@@ -334,30 +380,34 @@ textarea {
   bottom: 0;
   background-image:
     radial-gradient(
-      calc(44 * var(--orb)) calc(36 * var(--orb)) at var(--orb-a),
-      rgb(var(--electric) / 0.64) 0%, rgb(var(--electric) / 0.474) 22%, rgb(var(--electric) / 0.23) 45%, rgb(var(--electric) / 0.064) 70%, rgb(var(--electric) / 0) 100%
+      calc(25 * var(--orb)) calc(21 * var(--orb)) at var(--orb-d),
+      rgb(var(--orange) / 0.9) 0%, rgb(var(--orange) / 0.666) 22%, rgb(var(--orange) / 0.324) 45%, rgb(var(--orange) / 0.09) 70%, rgb(var(--orange) / 0) 100%
+    ),
+    radial-gradient(
+      calc(37.5 * var(--orb)) calc(31.5 * var(--orb)) at var(--orb-d),
+      rgb(var(--night-channels) / 0.94) 0%, rgb(var(--night-channels) / 0.86) 34%, rgb(var(--night-channels) / 0.56) 58%, rgb(var(--night-channels) / 0.18) 80%, rgb(var(--night-channels) / 0) 100%
+    ),
+    radial-gradient(
+      calc(44 * var(--orb)) calc(34 * var(--orb)) at var(--orb-a),
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
       calc(38 * var(--orb)) calc(30 * var(--orb)) at var(--orb-b),
-      rgb(var(--violet) / 0.82) 0%, rgb(var(--violet) / 0.607) 22%, rgb(var(--violet) / 0.295) 45%, rgb(var(--violet) / 0.082) 70%, rgb(var(--violet) / 0) 100%
+      rgb(var(--navy) / 1) 0%, rgb(var(--navy) / 0.74) 22%, rgb(var(--navy) / 0.36) 45%, rgb(var(--navy) / 0.1) 70%, rgb(var(--navy) / 0) 100%
     ),
     radial-gradient(
       calc(32 * var(--orb)) calc(28 * var(--orb)) at var(--orb-c),
-      rgb(var(--teal) / 0.56) 0%, rgb(var(--teal) / 0.414) 22%, rgb(var(--teal) / 0.202) 45%, rgb(var(--teal) / 0.056) 70%, rgb(var(--teal) / 0) 100%
-    ),
-    radial-gradient(
-      calc(26 * var(--orb)) calc(22 * var(--orb)) at var(--orb-d),
-      rgb(var(--ember) / 0.46) 0%, rgb(var(--ember) / 0.34) 22%, rgb(var(--ember) / 0.166) 45%, rgb(var(--ember) / 0.046) 70%, rgb(var(--ember) / 0) 100%
+      rgb(var(--navy-deep) / 1) 0%, rgb(var(--navy-deep) / 0.74) 22%, rgb(var(--navy-deep) / 0.36) 45%, rgb(var(--navy-deep) / 0.1) 70%, rgb(var(--navy-deep) / 0) 100%
     );
-  --orb-a: 34% 46%;
-  --orb-b: 91% 19%;
-  --orb-c: 2% 82%;
-  --orb-d: 98% 78%;
+  --orb-a: 62% 50%;
+  --orb-b: 6% 10%;
+  --orb-c: 96% 6%;
+  --orb-d: 100% 84%;
 }
 
-/* On the 404 the signal is alone in the middle, so its halo moves there. */
+/* On the 404 the signal is alone in the middle, so the navy keeps clear of it. */
 .pageSolo:has(.notFoundHome)::before {
-  --orb-a: 50% 40%;
+  --orb-a: 50% 100%;
 }
 
 /* ---------- Glass ---------- */
@@ -498,8 +548,8 @@ textarea {
   grid-template-rows: repeat(5, 3px);
   gap: 1px;
   align-content: center;
-  color: #8fb4ff;
-  filter: drop-shadow(0 0 6px rgb(var(--electric) / 0.9));
+  color: rgb(var(--orange));
+  filter: drop-shadow(0 0 6px rgb(var(--orange) / 0.9));
 }
 
 .wordmarkMark i {
@@ -546,11 +596,12 @@ textarea {
 .navAction,
 .loginButton,
 .adminSignout {
-  margin-left: 8px;
-  background: rgb(255 255 255 / 0.1);
-  box-shadow:
+  --own-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.3),
     inset 0 1px 0 rgb(255 255 255 / 0.4);
+  margin-left: 8px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: var(--own-shadow);
   font-weight: 600;
 }
 
@@ -616,11 +667,11 @@ textarea {
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgb(var(--electric) / 0.58) 0%,
-    rgb(var(--electric) / 0.4) 24%,
-    rgb(var(--cobalt) / 0.26) 46%,
-    rgb(var(--cobalt) / 0.1) 70%,
-    rgb(var(--cobalt) / 0) 100%
+    rgb(var(--orange) / 0.7) 0%,
+    rgb(var(--orange) / 0.5) 24%,
+    rgb(var(--orange-deep) / 0.3) 46%,
+    rgb(var(--orange-deep) / 0.11) 70%,
+    rgb(var(--orange-deep) / 0) 100%
   );
   content: "";
   pointer-events: none;
@@ -656,10 +707,10 @@ textarea {
   width: 66%;
   aspect-ratio: 237 / 57;
   transform: translate(-50%, -50%);
-  /* The cobalt glow. It sits on the wrapper because a filter on the masked
+  /* The orange glow. It sits on the wrapper because a filter on the masked
      shape itself would be cut away by the mask. */
-  filter: drop-shadow(0 0 0.55rem rgb(var(--electric) / 0.95))
-    drop-shadow(0 0 2rem rgb(var(--cobalt) / 0.95));
+  filter: drop-shadow(0 0 0.55rem rgb(var(--orange) / 0.95))
+    drop-shadow(0 0 2rem rgb(var(--orange-deep) / 0.95));
 }
 
 .eagleWrap {
@@ -687,7 +738,7 @@ textarea {
 }
 
 .eagleWrap:focus-visible {
-  outline-offset: 10px;
+  --focus-offset: 8px;
 }
 
 .eagle {
@@ -781,12 +832,10 @@ textarea {
   gap: 0.6em;
   padding: 0 1.6em 0 1.75em;
   border-radius: 999px;
+  --own-shadow: var(--lit-light), 0 10px 22px -10px rgb(var(--orange) / 0.9);
   background: var(--lit);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 0 0 1px rgb(255 255 255 / 0.5),
-    0 10px 22px -10px rgb(var(--electric) / 0.9);
-  color: var(--ink-on-light);
+  box-shadow: var(--own-shadow);
+  color: var(--ink-on-lit);
   font-size: 1.0625rem;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -809,10 +858,10 @@ textarea {
   z-index: -1;
   background: radial-gradient(
     closest-side,
-    rgb(var(--electric) / 0.62) 0%,
-    rgb(var(--electric) / 0.34) 34%,
-    rgb(var(--electric) / 0.1) 68%,
-    rgb(var(--electric) / 0) 100%
+    rgb(var(--orange) / 0.5) 0%,
+    rgb(var(--orange) / 0.27) 34%,
+    rgb(var(--orange-deep) / 0.08) 68%,
+    rgb(var(--orange-deep) / 0) 100%
   );
   content: "";
   pointer-events: none;
@@ -890,7 +939,7 @@ textarea {
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.22),
     inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 14px 28px -14px rgb(0 2 16 / 0.8);
+    0 14px 28px -14px rgb(2 3 12 / 0.8);
   color: var(--ink);
 }
 
@@ -949,9 +998,9 @@ textarea {
   border-radius: 50%;
   background: var(--lit);
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 0 0 5px rgb(255 255 255 / 0.14);
-  color: var(--ink-on-light);
+    var(--lit-light),
+    0 0 0 5px rgb(var(--orange) / 0.24);
+  color: var(--ink-on-lit);
   font-size: 1.0625rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -968,8 +1017,8 @@ textarea {
   border-radius: 2px;
   background: linear-gradient(
     90deg,
-    rgb(255 255 255 / 0.7) 0%,
-    rgb(255 255 255 / 0.18) 100%
+    rgb(var(--orange) / 0.95) 0%,
+    rgb(var(--orange) / 0.22) 100%
   );
   content: "";
 }
@@ -1001,7 +1050,7 @@ textarea {
 .contactPlaceholder {
   margin: 0;
   padding: 0.85rem 1.5rem;
-  border: 1.5px dashed rgb(255 255 255 / 0.6);
+  border: 1.5px dashed rgb(var(--orange));
   border-radius: 1.75rem;
   background: rgb(255 255 255 / 0.06);
   color: var(--ink);
@@ -1065,8 +1114,9 @@ textarea {
   padding: 0 1rem;
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
+  --own-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
   background: var(--control-fill);
-  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
+  box-shadow: var(--own-shadow);
   color: var(--ink);
   font-size: 1rem;
   font-weight: 500;
@@ -1076,15 +1126,16 @@ textarea {
 }
 
 .signinField input::placeholder {
-  color: #b4c0e4;
+  color: var(--ink-placeholder);
   opacity: 1;
 }
 
 .signinField input:focus {
+  --focus-offset: 1px;
   border-color: #ffffff;
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
-  background: rgb(3 6 24 / 0.72);
+  outline-offset: var(--focus-offset);
+  background: rgb(var(--night-channels) / 0.82);
 }
 
 .signinField input:disabled {
@@ -1092,7 +1143,7 @@ textarea {
 }
 
 .signinField input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #101a45 inset;
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--navy-deep)) inset;
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
@@ -1129,7 +1180,7 @@ textarea {
 }
 
 .signinReveal:focus-visible {
-  outline-offset: 0;
+  --focus-offset: 0px;
 }
 
 .signinSubmit,
@@ -1149,12 +1200,11 @@ textarea {
 .signinSubmit,
 .notesSave,
 .passkeyAdd {
+  --own-shadow: var(--lit-light), 0 8px 18px -10px rgb(var(--orange) / 0.9);
   border: 0;
   background: var(--lit);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 8px 18px -10px rgb(var(--electric) / 0.9);
-  color: var(--ink-on-light);
+  box-shadow: var(--own-shadow);
+  color: var(--ink-on-lit);
 }
 
 .signinSubmit:hover:not(:disabled),
@@ -1301,8 +1351,18 @@ textarea {
   border: 0;
   border-radius: var(--radius-panel);
   outline: none;
-  background-color: rgb(10 16 46 / 0.78);
+  background-color: rgb(var(--night-channels) / 0.82);
   color: var(--ink);
+}
+
+/* The dialog and the notes editor take focus without a ring (the workspace
+   shows it for the editor), so neither takes the ring's seat. */
+:root .passkeyDialog:focus-visible {
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+
+:root .notesEditor:focus-visible {
+  box-shadow: none;
 }
 
 .passkeyDialog::backdrop {
@@ -1473,7 +1533,7 @@ textarea {
   box-shadow:
     var(--glass-light),
     var(--glass-shadow),
-    0 0 0 1px rgb(255 255 255 / 0.4);
+    0 0 0 1px var(--focus);
 }
 
 .notesEditor {
@@ -1485,7 +1545,7 @@ textarea {
   resize: none;
   background: transparent;
   color: var(--ink);
-  caret-color: #ffffff;
+  caret-color: rgb(var(--orange));
   font-size: 18px;
   font-weight: 450;
   line-height: 1.7;
@@ -1494,7 +1554,7 @@ textarea {
 }
 
 .notesEditor::placeholder {
-  color: #b4c0e4;
+  color: var(--ink-placeholder);
   opacity: 1;
 }
 
@@ -1514,8 +1574,8 @@ textarea {
 }
 
 .notesAttachmentsDropping {
-  background: rgb(var(--electric) / 0.3);
-  box-shadow: inset 0 0 0 2px #ffffff;
+  background: rgb(var(--navy) / 0.5);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 
 .notesAttachmentList {
@@ -1537,7 +1597,7 @@ textarea {
   padding: 6px 6px 6px 8px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-control);
-  background: rgb(3 6 24 / 0.46);
+  background: rgb(var(--night-channels) / 0.56);
 }
 
 .notesAttachmentOpen {
@@ -1555,7 +1615,7 @@ textarea {
 }
 
 .notesAttachmentOpen:focus-visible {
-  outline-offset: 2px;
+  --focus-offset: 2px;
 }
 
 .notesAttachmentThumb,
@@ -1567,7 +1627,7 @@ textarea {
 }
 
 .notesAttachmentThumb {
-  background: #18224f;
+  background: rgb(var(--navy-deep));
   object-fit: cover;
 }
 
@@ -1575,8 +1635,8 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  color: var(--ink-on-light);
+  background: var(--lit);
+  color: var(--ink-on-lit);
   font-size: 9px;
   font-weight: 800;
 }
@@ -1629,7 +1689,7 @@ textarea {
 }
 
 .notesAttachmentRemove:focus-visible {
-  outline-offset: 1px;
+  --focus-offset: 1px;
 }
 
 .notesAttachmentBar {
@@ -1758,21 +1818,22 @@ textarea {
   /* Stacked cards: the orbs alternate sides on the way down. */
   .pageHome .services::before {
     --orb-a: 16% 30%;
-    --orb-b: 86% 51%;
-    --orb-c: 14% 73%;
-    --orb-d: 84% 17%;
+    --orb-b: 80% 47%;
+    --orb-c: 96% 69%;
+    --orb-d: 84% 15%;
   }
 
   .pageHome .process::before {
     --orb-a: 80% 44%;
-    --orb-b: 6% 26%;
+    --orb-b: 6% 24%;
     --orb-c: 10% 70%;
   }
 
   .pageHome .contact::before {
-    --orb-a: 14% 42%;
-    --orb-b: 80% 60%;
-    --orb-c: 96% 26%;
+    --orb-a: 70% 40%;
+    --orb-b: 92% 72%;
+    --orb-c: 0% 70%;
+    --orb-d: 10% 22%;
   }
 
   /* The track turns to run down the left of the steps. */
@@ -1816,8 +1877,8 @@ textarea {
     height: auto;
     background: linear-gradient(
       180deg,
-      rgb(255 255 255 / 0.7) 0%,
-      rgb(255 255 255 / 0.18) 100%
+      rgb(var(--orange) / 0.95) 0%,
+      rgb(var(--orange) / 0.22) 100%
     );
   }
 }
@@ -2177,33 +2238,35 @@ textarea {
    has to be opaque enough to carry its text. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --glass-fill: rgb(11 17 50 / 0.93);
-    --glass-fill-strong: rgb(10 15 44 / 0.96);
-    --glass-fill-bar: rgb(10 15 44 / 0.96);
-    --control-fill: rgb(3 6 24 / 0.7);
-    --scrim: rgb(3 5 18 / 0.8);
+    /* --navy-deep, close to solid. */
+    --glass-fill: rgb(23 29 132 / 0.93);
+    --glass-fill-strong: rgb(23 29 132 / 0.96);
+    --glass-fill-bar: rgb(23 29 132 / 0.96);
+    --control-fill: rgb(var(--night-channels) / 0.78);
+    --scrim: rgb(var(--night-channels) / 0.84);
   }
 
   .passkeyDialog {
-    background-color: #0d1438;
+    background-color: rgb(var(--navy-deep));
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-fill: #0d1438;
-    --glass-fill-strong: #0b1130;
-    --glass-fill-bar: #0b1130;
-    --glass-fill-inner: #16204d;
+    /* The solid pane is the navy's darker step. */
+    --glass-fill: #171d84;
+    --glass-fill-strong: #171d84;
+    --glass-fill-bar: #171d84;
+    --glass-fill-inner: #1e25a4;
     --glass-filter: none;
     --glass-sheen: none;
-    --control-fill: #060a22;
-    --scrim: rgb(3 5 18 / 0.86);
+    --control-fill: var(--night);
+    --scrim: rgb(var(--night-channels) / 0.88);
     --scrim-filter: none;
   }
 
   .passkeyDialog {
-    background-color: #0d1438;
+    background-color: #171d84;
   }
 }
 
@@ -2211,12 +2274,13 @@ textarea {
   :root {
     --ink: #ffffff;
     --ink-muted: #ffffff;
+    --ink-placeholder: #ffffff;
     --hairline: rgb(255 255 255 / 0.6);
     --control-edge: #ffffff;
-    --glass-fill: #050818;
-    --glass-fill-strong: #050818;
-    --glass-fill-bar: #050818;
-    --glass-fill-inner: #0d1438;
+    --glass-fill: var(--night);
+    --glass-fill-strong: var(--night);
+    --glass-fill-bar: var(--night);
+    --glass-fill-inner: #171d84;
     --glass-edge: #ffffff;
     --glass-rim: linear-gradient(#ffffff, #ffffff);
     --glass-filter: none;
@@ -2226,7 +2290,7 @@ textarea {
   }
 
   .passkeyDialog {
-    background-color: #050818;
+    background-color: var(--night);
   }
 }
 

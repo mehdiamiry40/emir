@@ -8,11 +8,45 @@ a password-protected private page.
 
 ## Design
 
-A dark stage: deep navy, with large colour orbs behind every section, under
-"liquid glass" panes (the header, the three service cards, the process strip,
-the contact panel, the sign-in card, and the notes workspace). The hero is a
-display headline under the eagle and its 128-ray signal, which glow as the
-page's emblem. The page scrolls down; it must never scroll sideways.
+A dark stage: deep navy, with large navy and orange orbs behind every section,
+under "liquid glass" panes (the header, the three service cards, the process
+strip, the contact panel, the sign-in card, and the notes workspace). The hero
+is a display headline under the eagle and its 128-ray signal, which glow orange
+as the page's emblem. The page scrolls down; it must never scroll sideways.
+
+### Palette
+
+One navy and one orange, each with its darker step:
+
+| Colour | Hex | In `app/site.js` | In `app/globals.css` | Used for |
+| --- | --- | --- | --- | --- |
+| Navy | `#1e25a4` | `BRAND_NAVY` | `--navy` | Orbs, the favicon tile |
+| Darker navy | `#171d84` | `BRAND_NAVY_DEEP` | `--navy-deep` | Deeper orbs, the solid panes |
+| Orange | `#e16633` | `BRAND_COLOR` | `--orange` | The signal and its glow, focus rings, rims, accents, the orange orbs |
+| Darker orange | `#c14a22` | `BRAND_COLOR_DEEP` | `--orange-deep` | Surfaces that carry white type: calls to action, step numbers |
+
+These are the same four colours as the 1800cashforcars site (its
+`--color-navy`, `--color-navy-800`, `--color-brand` and `--color-logo`). Only
+the colours are shared: no logo, artwork, type, layout, or wording comes from
+that site. Its fifth colour, the muted navy `#555ab2`, is not used here.
+
+- The night the page is staged on, `THEME_COLOR` (`#070928`), is the darker
+  navy at three tenths of its brightness. Type is white, or white with a
+  little of the navy in it. Do not add a hue from outside the pair; the one
+  exception is `--danger`, the colour of an error message.
+- White type on the orange is 3.4:1, which misses WCAG AA, and dark type on it
+  fails wherever a shadow falls across it (the sticky header's does). So a
+  surface that carries type (a call to action, a step number, a text
+  selection) is the darker orange under white type: 4.9:1, and more under a
+  shadow. The orange itself is the rim and halo of those surfaces, the signal,
+  the focus ring, and the orbs.
+- Orange laid straight over navy fades through mauve. Each orange orb therefore
+  sits on a wider pool of night, so both colours fade through the night.
+- The stylesheet holds the four colours as channels (`--navy: 30 37 164`) so
+  each use sets its own alpha. A test checks that the stylesheet, `site.js`,
+  the signal, the favicon, and the social card all agree.
+
+### Stage and glass
 
 - **The orbs belong to the document, not the viewport.** Each section paints
   its own layer of orbs (`.hero::before`, `.band::before`), which reaches into
@@ -41,7 +75,7 @@ page's emblem. The page scrolls down; it must never scroll sideways.
   see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
   screenshots at every scroll position, as glass, with reduced transparency,
   and with `backdrop-filter` switched off. The sticky header passes over the
-  white call to action, so it carries more fill than the cards
+  orange call to action, so it carries more fill than the cards
   (`--glass-fill-bar`).
 - `THEME_COLOR` in `app/site.js` is the page background. The browser chrome,
   the manifest, the social card, and `--night` in the stylesheet must match
@@ -159,7 +193,7 @@ card.**
 
 - `app/page.jsx` — the homepage: hero, services, how I work, contact
 - `app/service-icons.jsx` — the three service icons
-- `app/site.js` — name, description, theme color, and the `CONTACT` placeholder
+- `app/site.js` — name, description, the palette, and the `CONTACT` placeholder
 - `app/site-header.jsx` — the glass header shared by the public pages
 - `app/globals.css` — the whole theme, including the solid fallbacks
 - `app/signal-field.jsx` — responsive canvas signal with reduced-motion support

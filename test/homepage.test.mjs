@@ -1,7 +1,17 @@
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CONTACT, DESCRIPTION, THEME_COLOR } from "../app/site.js";
+import {
+  BRAND_COLOR,
+  BRAND_COLOR_DEEP,
+  BRAND_NAVY,
+  BRAND_NAVY_DEEP,
+  CONTACT,
+  DESCRIPTION,
+  INK_COLOR,
+  SIGNAL_COLOR,
+  THEME_COLOR,
+} from "../app/site.js";
 
 const siteSource = await readFile(new URL("../app/site.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../app/page.jsx", import.meta.url), "utf8");
@@ -32,6 +42,10 @@ const sessionRedirectSource = await readFile(
 const proxySource = await readFile(new URL("../proxy.js", import.meta.url), "utf8");
 const stylesSource = await readFile(
   new URL("../app/globals.css", import.meta.url),
+  "utf8",
+);
+const faviconSource = await readFile(
+  new URL("../public/favicon.svg", import.meta.url),
   "utf8",
 );
 const prerenderedHome = await readFile(
@@ -268,6 +282,92 @@ test("sign-in page exposes password and passkey authentication", () => {
   assert.match(signInFormSource, /maxLength=\{MAX_PASSWORD_LENGTH\}/);
   assert.match(signInFormSource, /Sign in with passkey/);
   assert.match(signInPageSource, /\n\s+Home\n/);
+});
+
+// "#1e25a4" -> [30, 37, 164]
+function channels(hex) {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+}
+
+// WCAG contrast ratio between two "#rrggbb" colours.
+function contrast(first, second) {
+  const luminance = (hex) => {
+    const [red, green, blue] = channels(hex).map((value) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("the palette is one navy and one orange, the same everywhere it is written", () => {
+  // The four colours shared with the 1800cashforcars site, exactly.
+  assert.equal(BRAND_NAVY, "#1e25a4");
+  assert.equal(BRAND_NAVY_DEEP, "#171d84");
+  assert.equal(BRAND_COLOR, "#e16633");
+  assert.equal(BRAND_COLOR_DEEP, "#c14a22");
+
+  // The stylesheet holds them as channels, and they are the same colours.
+  for (const [property, hex] of [
+    ["--navy", BRAND_NAVY],
+    ["--navy-deep", BRAND_NAVY_DEEP],
+    ["--orange", BRAND_COLOR],
+    ["--orange-deep", BRAND_COLOR_DEEP],
+    ["--night-channels", THEME_COLOR],
+  ]) {
+    assert.ok(
+      stylesSource.includes(`\n  ${property}: ${channels(hex).join(" ")};`),
+      `${property} in the stylesheet should be ${hex}`,
+    );
+  }
+
+  // The signal and the focus ring are the orange. A surface that carries type
+  // is its darker step, under white type: white on the orange itself misses AA.
+  assert.equal(SIGNAL_COLOR, BRAND_COLOR);
+  assert.match(stylesSource, /\n  --signal: rgb\(var\(--orange\)\);/);
+  assert.match(stylesSource, /\n  --focus: rgb\(var\(--orange\)\);/);
+  assert.match(stylesSource, /\n  --lit: rgb\(var\(--orange-deep\)\);/);
+  assert.match(stylesSource, /\n  --ink-on-lit: #ffffff;/);
+  assert.ok(contrast("#ffffff", BRAND_COLOR) < 4.5, "white on the orange misses AA");
+  assert.ok(contrast("#ffffff", BRAND_COLOR_DEEP) >= 4.5, "white on the darker orange meets AA");
+  assert.ok(stylesSource.includes(`\n  --ink: ${INK_COLOR};`));
+  assert.ok(
+    signalSource.includes(`FALLBACK_INK = "rgb(${channels(BRAND_COLOR).join(", ")})"`),
+    "the signal's fallback colour should be the orange",
+  );
+  assert.ok(
+    faviconSource.includes(`fill="${BRAND_NAVY}"`),
+    "the favicon tile should be the navy",
+  );
+
+  // No hue from outside the pair is left behind: every orb, glow and tint
+  // reads one of the palette's properties, or is white, black or the night.
+  assert.doesNotMatch(stylesSource, /--(cobalt|electric|violet|teal|ember|rose)\b/);
+  const orbHues = new Set(
+    [...stylesSource.matchAll(/rgb\(var\(--([a-z-]+)\)/g)].map((match) => match[1]),
+  );
+  assert.deepEqual(
+    [...orbHues].sort(),
+    ["navy", "navy-deep", "night-channels", "orange", "orange-deep"],
+  );
+  const night = channels(THEME_COLOR).join(" ");
+  const literals = [...stylesSource.matchAll(/rgb\((\d+ \d+ \d+)(?= \/|\))/g)]
+    .map((match) => match[1])
+    .filter((value) => !["255 255 255", "0 0 0", night].includes(value));
+  // The fallback block restates --navy-deep, and the shadow under a pane is a
+  // near-black; nothing else is written as a bare colour.
+  assert.deepEqual(
+    [...new Set(literals)].sort(),
+    ["2 3 12", channels(BRAND_NAVY_DEEP).join(" ")].sort(),
+  );
+
+  // The social card takes every colour from site.js.
+  for (const name of ["BRAND_NAVY", "BRAND_NAVY_DEEP", "BRAND_COLOR", "BRAND_COLOR_DEEP"]) {
+    assert.match(opengraphSource, new RegExp(`\\b${name}\\b`));
+  }
+  assert.doesNotMatch(opengraphSource, /#[0-9a-f]{3,8}\b|rgba?\(\d/i);
 });
 
 test("manifest, theme-color and the stylesheet share one dark background color", () => {

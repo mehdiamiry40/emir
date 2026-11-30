@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 const RAY_COUNT = 128;
 const TAU = Math.PI * 2;
 // Used until the stylesheet's colour for the signal can be read.
-const FALLBACK_INK = "rgb(169, 198, 255)";
+const FALLBACK_INK = "rgb(225, 102, 51)";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);

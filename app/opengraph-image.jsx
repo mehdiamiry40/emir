@@ -1,23 +1,110 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { INK_COLOR, SIGNAL_COLOR, SITE_NAME, THEME_COLOR } from "./site";
+import {
+  BRAND_COLOR,
+  BRAND_COLOR_DEEP,
+  BRAND_NAVY,
+  BRAND_NAVY_DEEP,
+  INK_COLOR,
+  SIGNAL_COLOR,
+  SITE_NAME,
+  THEME_COLOR,
+} from "./site";
 
 export const alt =
-  "White eagle in a glowing cobalt signal, with the statement Rise above the noise, on a dark navy background";
+  "White eagle in a glowing orange signal, with the statement Rise above the noise, on a dark navy background";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const SIGNAL_SIZE = 440;
 
-// The page's orbs, in the same hues as app/globals.css: an electric halo behind
-// the eagle, violet above it, teal and rose in the lower corners.
+// A palette colour at an alpha, so every colour on the card comes from site.js.
+function tint(hex, alpha) {
+  const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  return `rgba(${channels.join(",")},${alpha})`;
+}
+
+// One orb: stops are [alpha, percent] pairs, ending at zero so it has no rim.
+function orb(at, colours, stops) {
+  const list = stops.map(
+    ([alpha, percent], index) =>
+      `${tint(colours[Math.min(index, colours.length - 1)], alpha)} ${percent}%`,
+  );
+  return `radial-gradient(circle at ${at}, ${list.join(", ")})`;
+}
+
+// The page's orbs, as in app/globals.css: the orange light of the signal
+// behind the eagle, and navy in the four corners. Orange laid straight over
+// navy fades through mauve, so a pool of night sits between them and both fade
+// through the night instead.
 const ORBS = [
-  "radial-gradient(circle at 76% 50%, rgba(64,128,255,0.72), rgba(64,128,255,0.32) 26%, rgba(47,100,199,0.1) 46%, rgba(47,100,199,0) 62%)",
-  "radial-gradient(circle at 100% 0%, rgba(124,58,255,0.8), rgba(124,58,255,0.3) 24%, rgba(124,58,255,0) 50%)",
-  "radial-gradient(circle at 0% 100%, rgba(16,196,180,0.6), rgba(16,196,180,0.2) 22%, rgba(16,196,180,0) 44%)",
-  "radial-gradient(circle at 100% 100%, rgba(255,56,140,0.5), rgba(255,56,140,0.16) 20%, rgba(255,56,140,0) 40%)",
-  "radial-gradient(circle at 18% 0%, rgba(47,100,199,0.6), rgba(47,100,199,0.2) 24%, rgba(47,100,199,0) 48%)",
+  orb(
+    "76% 50%",
+    [BRAND_COLOR, BRAND_COLOR, BRAND_COLOR_DEEP],
+    [
+      [0.62, 0],
+      [0.4, 9],
+      [0.2, 19],
+      [0.06, 30],
+      [0, 40],
+    ],
+  ),
+  orb(
+    "76% 50%",
+    [THEME_COLOR],
+    [
+      [0.94, 0],
+      [0.86, 24],
+      [0.56, 38],
+      [0.18, 50],
+      [0, 60],
+    ],
+  ),
+  orb(
+    "100% 0%",
+    [BRAND_NAVY],
+    [
+      [1, 0],
+      [0.74, 9],
+      [0.36, 19],
+      [0.1, 30],
+      [0, 42],
+    ],
+  ),
+  orb(
+    "100% 100%",
+    [BRAND_NAVY],
+    [
+      [0.95, 0],
+      [0.7, 8],
+      [0.34, 17],
+      [0.1, 27],
+      [0, 38],
+    ],
+  ),
+  orb(
+    "0% 100%",
+    [BRAND_NAVY_DEEP],
+    [
+      [1, 0],
+      [0.74, 9],
+      [0.36, 19],
+      [0.1, 30],
+      [0, 42],
+    ],
+  ),
+  orb(
+    "14% 0%",
+    [BRAND_NAVY],
+    [
+      [1, 0],
+      [0.74, 11],
+      [0.36, 23],
+      [0.1, 36],
+      [0, 50],
+    ],
+  ),
 ].join(", ");
 
 const RAYS = Array.from({ length: 96 }, (_, index) => {
@@ -92,7 +179,7 @@ export default async function OpengraphImage() {
                 width: SIGNAL_SIZE - 16,
                 height: 1,
                 display: "flex",
-                background: "rgba(169,198,255,0.4)",
+                background: tint(SIGNAL_COLOR, 0.45),
                 transform: `rotate(${angle}deg)`,
               }}
             />
