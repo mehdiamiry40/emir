@@ -394,6 +394,10 @@ textarea {
 
 .siteFooter {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
   padding: clamp(2.75rem, 6vw, 4.5rem) var(--edge-right)
     max(1.75rem, var(--inset-bottom)) var(--edge-left);
   color: var(--ink-muted);
@@ -402,6 +406,20 @@ textarea {
   letter-spacing: 0.01em;
   line-height: 1.4;
   text-align: center;
+}
+
+/* Side by side where there is room, with a hairline between the two. */
+@media (min-width: 30em) {
+  .siteFooter {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.875rem;
+  }
+
+  .siteFooter > * + * {
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--hairline);
+  }
 }
 
 /* ---------- Hero ---------- */
@@ -454,6 +472,16 @@ textarea {
   font-size: clamp(1.0625rem, 0.92rem + 0.66vw, 1.5rem);
   font-weight: 450;
   letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+/* Where the consultant is based: a quieter line under the consultant line. */
+.heroLocation {
+  margin: clamp(0.5rem, 1.4vh, 0.75rem) 0 0;
+  color: var(--ink-muted);
+  font-size: clamp(0.9375rem, 0.88rem + 0.3vw, 1.0625rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   line-height: 1.3;
 }
 

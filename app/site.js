@@ -27,11 +27,25 @@ export const THEME_COLOR = BRAND_NAVY_DEEP;
 // Type is white. It matches --ink in app/globals.css.
 export const INK_COLOR = "#ffffff";
 
-// TODO(contact): the site has no public contact method yet, and none is invented
-// here. Set `href` to the real target (a mailto:, tel: or https: link) and `label`
-// to its link text. While `href` is null the homepage shows a labelled placeholder.
+// The public contact method: the email address Emir gave for enquiries. The
+// contact panel links `href` with `label` as its text, and the structured data
+// carries the same address. Were `href` ever null again, the panel would show
+// a labelled placeholder instead of a made-up method.
 /** @type {{ href: string | null, label: string | null }} */
-export const CONTACT = { href: null, label: null };
+export const CONTACT = {
+  href: "mailto:mehdi@emir.com.au",
+  label: "mehdi@emir.com.au",
+};
+
+// Where Emir is based: a city and a state, and nothing closer than that. There
+// is no street address, postcode or phone number here, and none is to be added.
+export const LOCATION = {
+  locality: "Brisbane",
+  region: "QLD",
+  country: "AU",
+};
+// The same place in words: the line the hero and the footer both show.
+export const LOCATION_LINE = "Based in Brisbane, QLD";
 
 export const MANIFEST_ICONS = [
   {

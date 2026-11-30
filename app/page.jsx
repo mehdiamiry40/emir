@@ -2,7 +2,15 @@ import { Analytics } from "@vercel/analytics/react";
 import Chevron from "./chevron";
 import HomeCta from "./home-cta";
 import { MegaphoneIcon, SearchIcon, WebIcon } from "./service-icons";
-import { CONTACT, DESCRIPTION, HEADLINE, SITE_NAME } from "./site";
+import {
+  CONTACT,
+  DESCRIPTION,
+  HEADLINE,
+  LOCATION,
+  LOCATION_LINE,
+  SITE_NAME,
+  SITE_URL,
+} from "./site";
 import SiteHeader from "./site-header";
 
 // What each service is, and nothing more: no results, clients, tools or prices.
@@ -44,6 +52,25 @@ const STEPS = [
     blurb: "Putting it live, then reviewing it and making adjustments.",
   },
 ];
+
+// Structured data for search engines: the site's name and URL, the public
+// email address, and the city, state and country. It repeats what the page
+// says and adds nothing: no street address, phone number, hours or prices.
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  name: SITE_NAME,
+  url: SITE_URL,
+  ...(CONTACT.href?.startsWith("mailto:")
+    ? { email: CONTACT.href.slice("mailto:".length) }
+    : {}),
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: LOCATION.locality,
+    addressRegion: LOCATION.region,
+    addressCountry: LOCATION.country,
+  },
+};
 
 export const metadata = {
   title: SITE_NAME,
@@ -92,6 +119,7 @@ export default function Home() {
               {HEADLINE}
             </h1>
             <p className="heroLine">Web, SEO and advertising consultant.</p>
+            <p className="heroLocation">{LOCATION_LINE}</p>
             <a className="cta" href="#contact">
               Get in touch
               <Chevron />
@@ -165,8 +193,17 @@ export default function Home() {
 
         <footer className="siteFooter">
           <span>emir.com.au</span>
+          <span>{LOCATION_LINE}</span>
         </footer>
       </div>
+      {/* Data, not code: the browser never runs it. "<" is escaped so nothing
+          in it can close the element. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c"),
+        }}
+      />
       <Analytics />
     </>
   );
