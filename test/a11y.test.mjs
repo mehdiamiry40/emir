@@ -91,7 +91,7 @@ test("homepage, sign-in and 404 have no WCAG A/AA axe violations", async (t) => 
     for (const scheme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(`${url}${path}`, { waitUntil: "load" });
-      await delay(300); // let the signal draw its first frame
+      await page.evaluate(() => document.fonts.ready);
 
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa"])
@@ -237,12 +237,13 @@ const NO_BACKDROP_FILTER = `${unsupportedBlock}
   }
 `;
 
-test("text keeps WCAG AA contrast over the orbs and through the glass", async (t) => {
+test("text keeps WCAG AA contrast on the field and through the glass", async (t) => {
   // axe cannot see through a gradient, a backdrop blur or a translucent panel:
   // it files that text as "incomplete" instead of checking it. So measure it.
   // Read each run's colour, hide the text, and compare against what is really
-  // painted behind it, at every scroll position, so each pane is measured over
-  // every orb it can sit on and the sticky header over everything it can cover.
+  // painted behind it, at every scroll position, so each pane is measured with
+  // its sheen and its rim, and the sticky header over everything it can cover:
+  // the white headline, the orange call to action and every pane.
   assert.ok(unsupportedBlock, "the stylesheet has a fallback for no backdrop-filter");
   const { server, url } = await startServer();
   t.after(async () => {
@@ -312,19 +313,20 @@ test("text keeps WCAG AA contrast over the orbs and through the glass", async (t
             name: "prefers-reduced-transparency",
             value: mode === "reduced transparency" ? "reduce" : "no-preference",
           },
-          // The signal holds still, so every capture is of a page at rest.
+          // No smooth scrolling or transitions: every capture is of a page at rest.
           { name: "prefers-reduced-motion", value: "reduce" },
         ],
       });
       const open = async (path) => {
         await page.goto(`${url}${path}`, { waitUntil: "load" });
+        // the type is measured where the real font puts it
+        await page.evaluate(() => document.fonts.ready);
         if (mode === "no backdrop-filter") {
           await page.addStyleTag({ content: NO_BACKDROP_FILTER });
         }
       };
 
       await open("/");
-      await page.locator('.signalCanvas[data-ready="true"]').waitFor();
       const maxScroll = await page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight,
       );

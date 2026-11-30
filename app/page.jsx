@@ -1,13 +1,9 @@
 import { Analytics } from "@vercel/analytics/react";
 import Chevron from "./chevron";
-import Eagle from "./eagle";
 import HomeCta from "./home-cta";
 import { MegaphoneIcon, SearchIcon, WebIcon } from "./service-icons";
-import SignalField from "./signal-field";
-import { CONTACT, SITE_NAME, SOCIAL_DESCRIPTION } from "./site";
+import { CONTACT, DESCRIPTION, HEADLINE, SITE_NAME } from "./site";
 import SiteHeader from "./site-header";
-
-const QUOTE_TEXT = "Rise above the noise.";
 
 // What each service is, and nothing more: no results, clients, tools or prices.
 const SERVICES = [
@@ -56,7 +52,7 @@ export const metadata = {
   },
   openGraph: {
     title: SITE_NAME,
-    description: SOCIAL_DESCRIPTION,
+    description: DESCRIPTION,
     url: "/",
     siteName: SITE_NAME,
     type: "website",
@@ -64,7 +60,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
-    description: SOCIAL_DESCRIPTION,
+    description: DESCRIPTION,
   },
 };
 
@@ -87,17 +83,13 @@ export default function Home() {
 
         <main className="home">
           <section className="hero" aria-labelledby="hero-title">
-            <div className="signalStage heroEmblem">
-              <SignalField />
-              <Eagle />
-            </div>
             <h1
-              className="heroQuote"
-              data-text={QUOTE_TEXT}
+              className="heroTitle"
+              data-text={HEADLINE}
               id="hero-title"
-              aria-label={QUOTE_TEXT}
+              aria-label={HEADLINE}
             >
-              {QUOTE_TEXT}
+              {HEADLINE}
             </h1>
             <p className="heroLine">Web, SEO and advertising consultant.</p>
             <a className="cta" href="#contact">

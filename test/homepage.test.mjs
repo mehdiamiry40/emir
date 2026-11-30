@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,8 +8,8 @@ import {
   BRAND_NAVY_DEEP,
   CONTACT,
   DESCRIPTION,
+  HEADLINE,
   INK_COLOR,
-  SIGNAL_COLOR,
   THEME_COLOR,
 } from "../app/site.js";
 
@@ -17,10 +17,6 @@ const siteSource = await readFile(new URL("../app/site.js", import.meta.url), "u
 const pageSource = await readFile(new URL("../app/page.jsx", import.meta.url), "utf8");
 const layoutSource = await readFile(
   new URL("../app/layout.jsx", import.meta.url),
-  "utf8",
-);
-const signalSource = await readFile(
-  new URL("../app/signal-field.jsx", import.meta.url),
   "utf8",
 );
 const opengraphSource = await readFile(
@@ -56,6 +52,10 @@ const prerenderedNotFound = await readFile(
   new URL("../.next/server/app/_not-found.html", import.meta.url),
   "utf8",
 );
+const prerenderedSignIn = await readFile(
+  new URL("../.next/server/app/signin.html", import.meta.url),
+  "utf8",
+);
 const prerenderedManifest = JSON.parse(
   await readFile(
     new URL("../.next/server/app/manifest.webmanifest.body", import.meta.url),
@@ -80,12 +80,9 @@ test("prerendered homepage renders no date", () => {
   assert.doesNotMatch(prerenderedHome, /datetime=/i);
   assert.doesNotMatch(prerenderedHome, /26\.07\.26|Sunday, July|July 26, 2026/);
   assert.match(prerenderedHome, />EMIR</);
-  assert.match(prerenderedHome, /class="heroQuote" data-text="Rise above the noise\."/);
-  assert.match(prerenderedHome, /aria-label="Rise above the noise\."/);
-  assert.match(signalSource, /RAY_COUNT\s*=\s*128/);
-  assert.match(signalSource, /visibilitychange/);
-  assert.match(prerenderedHome, /data-ray-count="128"/);
-  assert.match(prerenderedHome, /<canvas class="signalCanvas"><\/canvas>/);
+  assert.equal(HEADLINE, "Websites, search and ads that bring customers");
+  assert.ok(prerenderedHome.includes(`class="heroTitle" data-text="${HEADLINE}"`));
+  assert.ok(prerenderedHome.includes(`aria-label="${HEADLINE}"`));
   assert.match(prerenderedHome, /href="\/signin"/);
   assert.match(prerenderedHome, />Sign in</);
   assert.match(pageSource, /HomeCta/);
@@ -110,15 +107,21 @@ test("homepage sections run in order: hero, three services, how I work, contact,
   assert.ok(order.every((index) => index > 0), "every section is rendered");
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "sections keep their order");
 
-  // the statement is the only h1, followed by the plain consultant line
+  // the headline is the only h1, exactly as written, followed by the plain
+  // consultant line
   assert.equal(prerenderedHome.match(/<h1[ >]/g)?.length, 1);
-  assert.match(prerenderedHome, /<h1 class="heroQuote"[^>]*>Rise above the noise\.<\/h1>/);
+  assert.match(
+    prerenderedHome,
+    /<h1 class="heroTitle"[^>]*>Websites, search and ads that bring customers<\/h1>/,
+  );
   assert.match(prerenderedHome, />Web, SEO and advertising consultant\.</);
 
-  // the eagle and its signal sit inside the hero, as its emblem
+  // the hero is type and one call to action: the headline, the line, the link
   const hero = prerenderedHome.slice(order[1], order[2]);
-  assert.match(hero, /data-ray-count="128"/);
-  assert.match(hero, /aria-label="Animate eagle"/);
+  assert.deepEqual(
+    [...hero.matchAll(/<(h1|p|a|img|svg|canvas|button|div|span)[ >]/g)].map((match) => match[1]),
+    ["h1", "p", "a", "svg"],
+  );
   assert.match(hero, /<a class="cta" href="#contact">Get in touch/);
 
   // three service cards, each with its own drawn icon
@@ -192,21 +195,105 @@ test("homepage invents no contact details, business identity, claims or copyrigh
   }
 });
 
-test("description and social tags describe the same site", () => {
+test("description and social tags describe the same site, in the same words", () => {
+  // One description everywhere: whose site it is and the three services on it.
+  assert.equal(
+    DESCRIPTION,
+    "EMIR — web, SEO and advertising consultant. Web design and development, search engine optimisation and advertising.",
+  );
   assert.ok(
     prerenderedHome.includes(`<meta name="description" content="${DESCRIPTION}"/>`),
   );
   assert.equal(prerenderedManifest.description, DESCRIPTION);
   for (const tag of [
     '<meta property="og:title" content="EMIR"/>',
-    '<meta property="og:description" content="EMIR — Rise above the noise."/>',
+    `<meta property="og:description" content="${DESCRIPTION}"/>`,
     '<meta property="og:url" content="https://www.emir.com.au"/>',
     '<meta name="twitter:card" content="summary_large_image"/>',
     '<meta name="twitter:title" content="EMIR"/>',
-    '<meta name="twitter:description" content="EMIR — Rise above the noise."/>',
+    `<meta name="twitter:description" content="${DESCRIPTION}"/>`,
   ]) {
     assert.ok(prerenderedHome.includes(tag), `missing ${tag}`);
   }
+  // it makes no claim: no numbers, results, clients or superlatives
+  assert.doesNotMatch(
+    DESCRIPTION,
+    /\d|%|\$|award|clients?\b|guarantee|testimonial|years?\b|results?\b|best|leading|expert/i,
+  );
+  // the social card sets the headline, and says so
+  assert.match(opengraphSource, /\bHEADLINE\b/);
+  assert.match(opengraphSource, /LINES\.join\(" "\) !== HEADLINE/);
+});
+
+// Every text file under a directory, as [path, contents] pairs.
+async function textFilesUnder(directory) {
+  const files = [];
+  for (const entry of await readdir(directory, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.(?:jsx?|mjs|css|svg|json|html|webmanifest|txt)$/.test(entry.name)) {
+      continue;
+    }
+    const url = new URL(`${entry.parentPath}/${entry.name}`, "file://");
+    files.push([url.pathname, await readFile(url, "utf8")]);
+  }
+  return files;
+}
+
+test("there is no eagle, no signal and no trace of the old statement", async () => {
+  // The components and the artwork are gone, not hidden.
+  for (const gone of ["../app/eagle.jsx", "../app/signal-field.jsx", "../public/eagle-icon.svg"]) {
+    await assert.rejects(access(new URL(gone, import.meta.url)), `${gone} should not exist`);
+  }
+  const publicFiles = await readdir(new URL("../public", import.meta.url));
+  assert.deepEqual(publicFiles.sort(), [
+    "apple-icon.png",
+    "favicon.svg",
+    "icon-512-maskable.png",
+    "icon-512.png",
+  ]);
+
+  // Nothing in the source or the static files names or draws one.
+  const sources = [
+    ...(await textFilesUnder(new URL("../app", import.meta.url).pathname)),
+    ...(await textFilesUnder(new URL("../public", import.meta.url).pathname)),
+  ];
+  assert.ok(sources.length > 20, `expected to read the app's sources, read ${sources.length}`);
+  for (const [path, contents] of sources) {
+    assert.doesNotMatch(contents, /eagle/i, `${path} mentions the eagle`);
+    assert.doesNotMatch(contents, /rise above|the noise/i, `${path} quotes the old statement`);
+    assert.doesNotMatch(
+      contents,
+      /signal-field|SignalField|signalCanvas|signalStage|ray-count|rayCount|RAY_COUNT|<canvas/,
+      `${path} still has the signal`,
+    );
+    assert.doesNotMatch(contents, /wordmarkMark|WORDMARK_PIXELS/, `${path} still has the pixel mark`);
+  }
+
+  // Nor in any page as it is served.
+  for (const [name, html] of [
+    ["homepage", prerenderedHome],
+    ["sign-in", prerenderedSignIn],
+    ["404", prerenderedNotFound],
+  ]) {
+    assert.doesNotMatch(html, /eagle/i, `${name} mentions the eagle`);
+    assert.doesNotMatch(html, /rise above|the noise/i, `${name} quotes the old statement`);
+    assert.doesNotMatch(html, /<canvas|data-ray-count|signalField/, `${name} still has the signal`);
+    assert.doesNotMatch(html, /<img\b/, `${name} should carry no picture`);
+  }
+
+  // The header is the wordmark alone: the site's name, as type, linking home.
+  for (const html of [prerenderedHome, prerenderedSignIn, prerenderedNotFound]) {
+    assert.match(html, /<a class="wordmark" href="\/">EMIR<\/a>/);
+  }
+
+  // The favicon is the wordmark on the navy tile: one tile, one path, no more.
+  assert.match(faviconSource, /<title id="t">EMIR<\/title>/);
+  assert.deepEqual(
+    [...faviconSource.matchAll(/<(rect|path|circle|ellipse|polygon|g|image|use)\b/g)].map(
+      (match) => match[1],
+    ),
+    ["rect", "path"],
+  );
+  assert.ok(faviconSource.length < 3000, "the favicon is four letters, not a drawing");
 });
 
 test("glass is heavy by default, with solid fallbacks and no motion of its own", () => {
@@ -238,9 +325,9 @@ test("glass is heavy by default, with solid fallbacks and no motion of its own",
   assert.match(reduced, /--glass-sheen: none;/);
   assert.match(reduced, /--glass-fill: #[0-9a-f]{6};/);
 
-  // the eagle's flap answers a click; nothing loops, and nothing enters on load
-  assert.deepEqual(stylesSource.match(/@keyframes\s+[\w-]+/g), ["@keyframes flap"]);
-  assert.doesNotMatch(stylesSource, /infinite|fadeUp|signalIn/);
+  // nothing is animated: no keyframes, so nothing loops and nothing enters on load
+  assert.equal(stylesSource.match(/@keyframes/g), null);
+  assert.doesNotMatch(stylesSource, /\banimation(?:-name)?:|infinite/);
   // the light sweep on a card only runs for a pointer, and never with reduced motion
   assert.match(
     stylesSource,
@@ -261,6 +348,7 @@ test("prerendered 404 page exposes the not-found title and content", () => {
   assert.match(prerenderedNotFound, /<title>EMIR — Not found<\/title>/);
   assert.match(prerenderedNotFound, /<h1 class="notFoundCode">404<\/h1>/);
   assert.match(prerenderedNotFound, />This page has flown away\.</);
+  assert.match(prerenderedNotFound, /<a class="homeLink cta" href="\/">Back to the homepage</);
   assert.match(prerenderedNotFound, /noindex/);
 });
 
@@ -315,7 +403,6 @@ test("the palette is one navy and one orange, the same everywhere it is written"
     ["--navy-deep", BRAND_NAVY_DEEP],
     ["--orange", BRAND_COLOR],
     ["--orange-deep", BRAND_COLOR_DEEP],
-    ["--night-channels", THEME_COLOR],
   ]) {
     assert.ok(
       stylesSource.includes(`\n  ${property}: ${channels(hex).join(" ")};`),
@@ -323,65 +410,104 @@ test("the palette is one navy and one orange, the same everywhere it is written"
     );
   }
 
-  // The signal and the focus ring are the orange. A surface that carries type
-  // is its darker step, under white type: white on the orange itself misses AA.
-  assert.equal(SIGNAL_COLOR, BRAND_COLOR);
-  assert.match(stylesSource, /\n  --signal: rgb\(var\(--orange\)\);/);
+  // The focus ring is the orange. A surface that carries type is its darker
+  // step, under white type: white on the orange itself misses AA.
   assert.match(stylesSource, /\n  --focus: rgb\(var\(--orange\)\);/);
   assert.match(stylesSource, /\n  --lit: rgb\(var\(--orange-deep\)\);/);
   assert.match(stylesSource, /\n  --ink-on-lit: #ffffff;/);
   assert.ok(contrast("#ffffff", BRAND_COLOR) < 4.5, "white on the orange misses AA");
   assert.ok(contrast("#ffffff", BRAND_COLOR_DEEP) >= 4.5, "white on the darker orange meets AA");
+  // The ring has to stand out from the field it is seated in.
+  assert.ok(contrast(BRAND_COLOR, THEME_COLOR) >= 3, "the focus ring shows on the field");
   assert.ok(stylesSource.includes(`\n  --ink: ${INK_COLOR};`));
-  assert.ok(
-    signalSource.includes(`FALLBACK_INK = "rgb(${channels(BRAND_COLOR).join(", ")})"`),
-    "the signal's fallback colour should be the orange",
-  );
+  assert.ok(contrast(INK_COLOR, THEME_COLOR) >= 7, "white type on the field passes AAA");
   assert.ok(
     faviconSource.includes(`fill="${BRAND_NAVY}"`),
     "the favicon tile should be the navy",
   );
 
-  // No hue from outside the pair is left behind: every orb, glow and tint
-  // reads one of the palette's properties, or is white, black or the night.
-  assert.doesNotMatch(stylesSource, /--(cobalt|electric|violet|teal|ember|rose)\b/);
-  const orbHues = new Set(
+  // No hue from outside the pair: every tint reads one of the palette's
+  // properties, or is white or black.
+  assert.doesNotMatch(stylesSource, /--(cobalt|electric|violet|teal|ember|rose|night)\b/);
+  const hues = new Set(
     [...stylesSource.matchAll(/rgb\(var\(--([a-z-]+)\)/g)].map((match) => match[1]),
   );
-  assert.deepEqual(
-    [...orbHues].sort(),
-    ["navy", "navy-deep", "night-channels", "orange", "orange-deep"],
-  );
-  const night = channels(THEME_COLOR).join(" ");
+  assert.deepEqual([...hues].sort(), ["navy", "navy-deep", "orange", "orange-deep"]);
   const literals = [...stylesSource.matchAll(/rgb\((\d+ \d+ \d+)(?= \/|\))/g)]
     .map((match) => match[1])
-    .filter((value) => !["255 255 255", "0 0 0", night].includes(value));
-  // The fallback block restates --navy-deep, and the shadow under a pane is a
-  // near-black; nothing else is written as a bare colour.
+    .filter((value) => !["255 255 255", "0 0 0"].includes(value));
+  // The no-backdrop-filter fallback restates --navy; nothing else is written
+  // as a bare colour.
+  assert.deepEqual([...new Set(literals)], [channels(BRAND_NAVY).join(" ")]);
+  // Hex colours: the pair, white and black, the two tints of white used for
+  // quieter type, the error colour, and the greys of the print sheet.
+  const hexes = new Set(
+    [...stylesSource.matchAll(/#[0-9a-f]{3,8}\b/gi)]
+      .map((match) => match[0].toLowerCase())
+      // "#000" (the opaque part of a mask) is "#000000"
+      .map((hex) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join("")}` : hex)),
+  );
   assert.deepEqual(
-    [...new Set(literals)].sort(),
-    ["2 3 12", channels(BRAND_NAVY_DEEP).join(" ")].sort(),
+    [...hexes].sort(),
+    [
+      BRAND_NAVY,
+      BRAND_NAVY_DEEP,
+      BRAND_COLOR,
+      BRAND_COLOR_DEEP,
+      "#ffffff",
+      "#000000",
+      "#d9daf0", // --ink-muted
+      "#bcbee4", // --ink-placeholder
+      "#ffb8be", // --danger
+      "#222222", // print
+      "#999999", // print
+    ].sort(),
   );
 
   // The social card takes every colour from site.js.
-  for (const name of ["BRAND_NAVY", "BRAND_NAVY_DEEP", "BRAND_COLOR", "BRAND_COLOR_DEEP"]) {
+  for (const name of ["THEME_COLOR", "BRAND_COLOR", "INK_COLOR"]) {
     assert.match(opengraphSource, new RegExp(`\\b${name}\\b`));
   }
   assert.doesNotMatch(opengraphSource, /#[0-9a-f]{3,8}\b|rgba?\(\d/i);
 });
 
-test("manifest, theme-color and the stylesheet share one dark background color", () => {
-  assert.match(THEME_COLOR, /^#[0-9a-f]{6}$/);
-  // a dark navy: every channel low, blue the strongest, and not flat black
-  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(THEME_COLOR.slice(at, at + 2), 16));
-  assert.ok(red < 0x20 && green < 0x20 && blue < 0x40, `${THEME_COLOR} should be dark`);
-  assert.ok(blue > red && blue > green && blue >= 0x18, `${THEME_COLOR} should be navy`);
+test("the field is plain: one dark blue, with nothing painted on it", () => {
+  // The field is the darker navy, and the page and the body are that and only that.
+  assert.equal(THEME_COLOR, BRAND_NAVY_DEEP);
+  assert.match(siteSource, /export const THEME_COLOR = BRAND_NAVY_DEEP;/);
+  assert.match(stylesSource, /\n  --field: rgb\(var\(--navy-deep\)\);/);
+  assert.match(stylesSource, /\nbody \{\n  margin: 0;\n  background: var\(--field\);/);
+  assert.match(
+    stylesSource,
+    /\n\.page,\n\.notesPage \{\n  position: relative;\n  isolation: isolate;\n  background: var\(--field\);\n\}/,
+  );
+  // No section or page draws a layer of its own behind its content: the orbs
+  // and washes were pseudo-elements of these.
+  assert.doesNotMatch(
+    stylesSource,
+    /\.(?:page|pageHome|pageSolo|notesPage|home|hero|band|services|process|contact|siteFooter)\b[^{,;]*::(?:before|after)/,
+  );
+  assert.doesNotMatch(stylesSource, /--orb|--bleed|--stage-mask|mask-image/);
+  // A radial gradient is light on a pane (its sheen) or on an icon's lens,
+  // never on the field.
+  const radials = stylesSource.match(/radial-gradient\(/g)?.length;
+  assert.equal(radials, 3, "two in --glass-sheen and one in .serviceIcon");
+  assert.match(stylesSource, /\.serviceIcon \{[^}]*radial-gradient\(/);
+});
+
+test("manifest, theme-color and the stylesheet share one dark blue background color", () => {
+  // the 1800 navy's darker step, exactly: a dark blue, not black
+  assert.equal(THEME_COLOR, "#171d84");
+  const [red, green, blue] = channels(THEME_COLOR);
+  assert.ok(red < 0x20 && green < 0x20, `${THEME_COLOR} should be dark`);
+  assert.ok(blue >= 0x80 && blue > 4 * red && blue > 4 * green, `${THEME_COLOR} should be blue`);
   assert.equal(prerenderedManifest.background_color, THEME_COLOR);
   assert.equal(prerenderedManifest.theme_color, THEME_COLOR);
   assert.ok(
     prerenderedHome.includes(`<meta name="theme-color" content="${THEME_COLOR}"/>`),
   );
-  assert.ok(stylesSource.includes(`--night: ${THEME_COLOR};`));
+  assert.ok(stylesSource.includes(`--navy-deep: ${channels(THEME_COLOR).join(" ")};`));
+  assert.match(stylesSource, /\n  --field: rgb\(var\(--navy-deep\)\);/);
   assert.match(stylesSource, /color-scheme: dark;/);
   // the page runs under the iOS status bar, whose text has to be white
   assert.match(layoutSource, /statusBarStyle: "black-translucent"/);
@@ -392,7 +518,7 @@ test("manifest, theme-color and the stylesheet share one dark background color",
   );
   // the social card is drawn on the same color, and says so
   assert.match(opengraphSource, /backgroundColor: THEME_COLOR/);
-  assert.match(opengraphSource, /export const alt =\s+"[^"]*dark navy background"/);
+  assert.match(opengraphSource, /export const alt = `[^`]*\$\{HEADLINE\}[^`]*plain dark blue background`/);
   assert.ok(
     prerenderedManifest.icons.some(
       (icon) => icon.src === "/icon-512-maskable.png" && icon.purpose === "maskable",

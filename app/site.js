@@ -1,8 +1,11 @@
 export const SITE_NAME = "EMIR";
 export const SITE_URL = "https://www.emir.com.au";
+// The homepage headline. The social card sets the same words.
+export const HEADLINE = "Websites, search and ads that bring customers";
+// One description for the meta tag, the manifest and the social tags: whose site
+// this is and the three services on it, and nothing more.
 export const DESCRIPTION =
-  "EMIR — the personal homepage of a web, SEO and advertising consultant.";
-export const SOCIAL_DESCRIPTION = "EMIR — Rise above the noise.";
+  "EMIR — web, SEO and advertising consultant. Web design and development, search engine optimisation and advertising.";
 export const SIGNIN_PATH = "/signin";
 export const ADMIN_PATH = "/admin";
 
@@ -17,13 +20,11 @@ export const BRAND_COLOR = "#e16633";
 // White type on BRAND_COLOR misses WCAG AA; on this darker step it passes.
 export const BRAND_COLOR_DEEP = "#c14a22";
 
-// The night field every page is staged on: BRAND_NAVY_DEEP at three tenths of
-// its brightness. The browser chrome, the manifest and the social card all read
-// this, so they change together. It matches --night in app/globals.css.
-export const THEME_COLOR = "#070928";
-// The social card draws the signal in SIGNAL_COLOR and sets its type and eagle
-// in INK_COLOR. They match --signal and --ink in app/globals.css.
-export const SIGNAL_COLOR = BRAND_COLOR;
+// The plain field every page sits on: the darker navy, flat, from the top of
+// the page to the bottom. The browser chrome, the manifest and the social card
+// all read this, so they change together. It matches --field in app/globals.css.
+export const THEME_COLOR = BRAND_NAVY_DEEP;
+// Type is white. It matches --ink in app/globals.css.
 export const INK_COLOR = "#ffffff";
 
 // TODO(contact): the site has no public contact method yet, and none is invented

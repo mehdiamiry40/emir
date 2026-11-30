@@ -1,5 +1,4 @@
 import Link from "next/link";
-import SignalField from "../signal-field";
 import { SITE_NAME } from "../site";
 import SiteHeader from "../site-header";
 import SessionRedirect from "./session-redirect";
@@ -27,10 +26,6 @@ export default function SignInPage() {
           </Link>
         </SiteHeader>
         <main className="home signinHome" aria-label="Sign in">
-          <div className="signalStage signinStage" aria-hidden="true">
-            <SignalField className="signinSignalField" />
-            <span className="eagleMark" />
-          </div>
           <section className="signinPanel" aria-labelledby="signin-title">
             <h1 className="signinTitle" id="signin-title">
               Sign in
