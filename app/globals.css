@@ -1,69 +1,124 @@
 /*
- * EMIR — a quiet typographic page under liquid glass.
+ * EMIR — a night stage, vivid orbs and liquid glass.
  *
- * Layout: one left-aligned column of body-sized type. Every line of text
- * starts on the same edge (--gutter), and every glass panel hangs outside that
- * edge by its own padding (--pad), so the header, the services group, the
- * contact panel and the sign-in card share one outer edge too.
+ * Stage: the page is deep navy. Large colour orbs sit behind every section, in
+ * layers that belong to the document (not to the viewport), so the colour runs
+ * from the top of the page to the bottom and a full-page capture has no seam.
+ * Each layer fades out at its own top and bottom edge and overlaps its
+ * neighbours, so no orb is ever cut by a straight line.
  *
- * Glass: each frosted surface reads its fill, edge and blur from the --glass-*
+ * Glass: every pane reads its fill, rim, sheen and blur from the --glass-*
  * properties, so the solid fallbacks at the end of this file change them once.
+ *
+ * Layout: sections span the page and pad themselves in to one shared column
+ * (--edge-left / --edge-right), so the header, the cards and the panels share
+ * their outer edges.
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Atmosphere. --mist matches THEME_COLOR in app/site.js. */
-  --mist: #eef2f9;
-  --cobalt: #2f64c7;
-  --cobalt-deep: #123d8f;
+  /* The stage. --night matches THEME_COLOR in app/site.js. */
+  --night: #070b1f;
+  /* The same colour as channels, for the fades that end in it. */
+  --night-channels: 7 11 31;
 
-  /* Type. Both pass WCAG AA on the darkest part of the cobalt wash. */
-  --ink: #0c2250;
-  --ink-muted: #3f4f72;
-  --danger: #8f1d1d;
+  /* Orb hues, as channels so each use sets its own alpha. */
+  --cobalt: 47 100 199;
+  --electric: 64 128 255;
+  --violet: 124 58 255;
+  --teal: 16 196 180;
+  --ember: 255 116 66;
+  --rose: 255 56 140;
 
-  --hairline: rgba(18, 61, 143, 0.14);
-  --control-edge: rgba(18, 61, 143, 0.6);
-  --underline: rgba(12, 34, 80, 0.3);
-  --focus: var(--cobalt-deep);
+  /* Type. Both pass WCAG AA on glass over the brightest orb. */
+  --ink: #f6f8ff;
+  --ink-muted: #d3dbf6;
+  --ink-on-light: #0a1440;
+  --signal: #a9c6ff;
+  --danger: #ffb8be;
 
-  --glass-fill: rgba(255, 255, 255, 0.46);
-  --glass-fill-strong: rgba(255, 255, 255, 0.62);
-  --glass-fill-inner: rgba(255, 255, 255, 0.42);
-  --glass-edge: rgba(255, 255, 255, 0.82);
-  --glass-filter: blur(24px) saturate(180%);
-  /* Light falling on the top of the pane, fading out before the middle. */
-  --glass-sheen: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 255, 255, 0) 52%
+  --hairline: rgb(255 255 255 / 0.14);
+  --control-edge: rgb(255 255 255 / 0.46);
+  --focus: #ffffff;
+
+  /* A navy body under a wash of light: dark enough to carry white type over a
+     bright orb, clear enough that the orb still shows through. */
+  --glass-fill: rgb(9 14 42 / 0.3);
+  --glass-fill-strong: rgb(8 12 36 / 0.44);
+  /* The sticky bar passes over everything, the white call to action included,
+     so it carries the most body. */
+  --glass-fill-bar: rgb(8 12 36 / 0.56);
+  --glass-fill-inner: rgb(255 255 255 / 0.07);
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --glass-filter: blur(30px) saturate(200%) brightness(1.14);
+  /* Light pooled in the upper-left corner, and a cooler bounce in the lower right. */
+  --glass-sheen:
+    radial-gradient(
+      130% 110% at 0% 0%,
+      rgb(255 255 255 / 0.2) 0%,
+      rgb(255 255 255 / 0.07) 32%,
+      rgb(255 255 255 / 0) 60%
+    ),
+    radial-gradient(
+      90% 80% at 100% 100%,
+      rgb(150 185 255 / 0.13) 0%,
+      rgb(150 185 255 / 0) 62%
+    );
+  /* The rim: brightest where the light lands, top and left, returning faintly
+     along the opposite corner. */
+  --glass-rim: linear-gradient(
+    138deg,
+    rgb(255 255 255 / 0.78) 0%,
+    rgb(255 255 255 / 0.3) 16%,
+    rgb(255 255 255 / 0.08) 42%,
+    rgb(255 255 255 / 0.06) 62%,
+    rgb(255 255 255 / 0.38) 100%
   );
-  /* A bright top edge, and a faint cobalt shade pooling inside the bottom one. */
+  /* A specular line on the top edge, light spilling in under it, and colour
+     pooling inside the bottom edge. */
   --glass-light:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -12px 20px -18px rgba(18, 61, 143, 0.22);
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 20px 30px -22px rgb(255 255 255 / 0.26),
+    inset 0 -16px 28px -20px rgb(140 178 255 / 0.3);
   --glass-shadow:
-    0 0 0 1px rgba(18, 61, 143, 0.06),
-    0 16px 30px -28px rgba(18, 61, 143, 0.5);
-  --control-fill: rgba(255, 255, 255, 0.72);
-  --scrim: rgba(12, 34, 80, 0.3);
-  --scrim-filter: blur(6px);
+    0 34px 70px -34px rgb(0 2 16 / 0.9),
+    0 14px 28px -18px rgb(0 2 16 / 0.7);
+  --control-fill: rgb(3 6 24 / 0.5);
+  --scrim: rgb(3 5 18 / 0.62);
+  --scrim-filter: blur(10px);
 
-  --gutter: 36px;
-  --pad: 20px;
-  --measure: 41rem;
-  --text: clamp(1.125rem, 1rem + 0.42vw, 1.375rem);
-  --small: 0.8125rem;
-  --radius-panel: 28px;
-  --radius-control: 14px;
+  /* The call to action is the one lit surface on the page. */
+  --lit: linear-gradient(180deg, #ffffff 0%, #dbe6ff 100%);
+  --lit-hover: linear-gradient(180deg, #ffffff 0%, #f1f5ff 100%);
 
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --container: 75rem;
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-right: env(safe-area-inset-right, 0px);
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   --inset-left: env(safe-area-inset-left, 0px);
+  --edge-left: max(var(--gutter), var(--inset-left), calc(50% - var(--container) / 2));
+  --edge-right: max(var(--gutter), var(--inset-right), calc(50% - var(--container) / 2));
 
-  background: var(--mist);
+  --header-top: max(12px, var(--inset-top));
+  --header-h: 60px;
+  --header-space: calc(var(--header-top) + var(--header-h));
+
+  --radius-panel: 32px;
+  --radius-control: 16px;
+  --small: 0.875rem;
+  --display: clamp(3.5rem, 8.6vw, 6rem);
+
+  /* One orb unit. Orbs are sized in these, so they shrink with the screen. */
+  --orb: clamp(9.5px, 0.2rem + 1vw, 16px);
+  /* How far a section's orbs reach into its neighbours, and how long they
+     take to fade out once there. */
+  --bleed: 14rem;
+  --fade: 10rem;
+
+  background: var(--night);
   color: var(--ink);
   font-family:
     var(--font-display),
@@ -72,7 +127,8 @@
     ui-sans-serif,
     system-ui,
     sans-serif;
-  scroll-padding-top: 88px;
+  font-optical-sizing: auto;
+  scroll-padding-top: calc(var(--header-space) + 20px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -83,29 +139,11 @@
 
 body {
   margin: 0;
+  background: var(--night);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
-}
-
-/* The atmosphere: ivory in the upper left, a cobalt wash behind the eagle. It
-   stays put while the page scrolls, so the glass always has something to bend. */
-body::before {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: -1;
-  height: 100vh;
-  height: 100lvh;
-  background:
-    radial-gradient(64rem 46rem at 92% 4%, rgba(47, 100, 199, 0.27), transparent 62%),
-    radial-gradient(48rem 40rem at -6% 104%, rgba(47, 100, 199, 0.17), transparent 64%),
-    radial-gradient(44rem 34rem at 4% 0%, rgba(255, 250, 238, 0.95), transparent 72%),
-    linear-gradient(180deg, #f6f5f0 0%, var(--mist) 56%, #e8eef9 100%);
-  content: "";
-  pointer-events: none;
 }
 
 button,
@@ -115,8 +153,8 @@ textarea {
 }
 
 ::selection {
-  background: rgba(47, 100, 199, 0.24);
-  color: var(--ink);
+  background: rgb(var(--electric) / 0.6);
+  color: #ffffff;
 }
 
 :focus-visible {
@@ -124,16 +162,215 @@ textarea {
   outline-offset: 3px;
 }
 
+/* ---------- Stage: the orbs ---------- */
+
+.page,
+.notesPage {
+  position: relative;
+  isolation: isolate;
+  background: var(--night);
+}
+
+/* One layer of orbs per section. Negative z-index puts them all on the floor
+   of the page, under every section's content. */
+.pageHome .hero::before,
+.pageHome .band::before,
+.pageHome::after,
+.pageSolo::before,
+.notesPage::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  background-repeat: no-repeat;
+  /* A smoothstep fade to nothing at the layer's top and bottom edge, so a
+     layer never ends on a line and the page begins and ends in plain night. */
+  --stage-mask: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0) 0,
+    rgb(0 0 0 / 0.043) calc(var(--fade-top, var(--fade)) * 0.125),
+    rgb(0 0 0 / 0.156) calc(var(--fade-top, var(--fade)) * 0.25),
+    rgb(0 0 0 / 0.316) calc(var(--fade-top, var(--fade)) * 0.375),
+    rgb(0 0 0 / 0.5) calc(var(--fade-top, var(--fade)) * 0.5),
+    rgb(0 0 0 / 0.684) calc(var(--fade-top, var(--fade)) * 0.625),
+    rgb(0 0 0 / 0.844) calc(var(--fade-top, var(--fade)) * 0.75),
+    rgb(0 0 0 / 0.957) calc(var(--fade-top, var(--fade)) * 0.875),
+    #000 var(--fade-top, var(--fade)),
+    #000 calc(100% - var(--fade-bottom, var(--fade))),
+    rgb(0 0 0 / 0.957) calc(100% - var(--fade-bottom, var(--fade)) * 0.875),
+    rgb(0 0 0 / 0.844) calc(100% - var(--fade-bottom, var(--fade)) * 0.75),
+    rgb(0 0 0 / 0.684) calc(100% - var(--fade-bottom, var(--fade)) * 0.625),
+    rgb(0 0 0 / 0.5) calc(100% - var(--fade-bottom, var(--fade)) * 0.5),
+    rgb(0 0 0 / 0.316) calc(100% - var(--fade-bottom, var(--fade)) * 0.375),
+    rgb(0 0 0 / 0.156) calc(100% - var(--fade-bottom, var(--fade)) * 0.25),
+    rgb(0 0 0 / 0.043) calc(100% - var(--fade-bottom, var(--fade)) * 0.125),
+    rgb(0 0 0 / 0) 100%
+  );
+  -webkit-mask-image: var(--stage-mask);
+  mask-image: var(--stage-mask);
+  content: "";
+  pointer-events: none;
+}
+
+/* Hero: an electric halo behind the eagle, violet and cobalt under the header,
+   teal and rose low on either side. It starts at the very top of the document. */
+.pageHome .hero::before {
+  --fade-top: 6.5rem;
+  top: calc(var(--header-space) * -1);
+  bottom: calc(var(--bleed) * -1);
+  background-image:
+    radial-gradient(
+      calc(46 * var(--orb)) calc(34 * var(--orb)) at 50% 34%,
+      rgb(var(--electric) / 0.66) 0%, rgb(var(--electric) / 0.488) 22%, rgb(var(--electric) / 0.238) 45%, rgb(var(--electric) / 0.066) 70%, rgb(var(--electric) / 0) 100%
+    ),
+    radial-gradient(
+      calc(40 * var(--orb)) calc(30 * var(--orb)) at 91% 15%,
+      rgb(var(--violet) / 0.84) 0%, rgb(var(--violet) / 0.622) 22%, rgb(var(--violet) / 0.302) 45%, rgb(var(--violet) / 0.084) 70%, rgb(var(--violet) / 0) 100%
+    ),
+    radial-gradient(
+      calc(42 * var(--orb)) calc(26 * var(--orb)) at 14% 13%,
+      rgb(var(--cobalt) / 0.7) 0%, rgb(var(--cobalt) / 0.518) 22%, rgb(var(--cobalt) / 0.252) 45%, rgb(var(--cobalt) / 0.07) 70%, rgb(var(--cobalt) / 0) 100%
+    ),
+    radial-gradient(
+      calc(32 * var(--orb)) calc(28 * var(--orb)) at 2% 67%,
+      rgb(var(--teal) / 0.6) 0%, rgb(var(--teal) / 0.444) 22%, rgb(var(--teal) / 0.216) 45%, rgb(var(--teal) / 0.06) 70%, rgb(var(--teal) / 0) 100%
+    ),
+    radial-gradient(
+      calc(30 * var(--orb)) calc(26 * var(--orb)) at 99% 72%,
+      rgb(var(--rose) / 0.56) 0%, rgb(var(--rose) / 0.414) 22%, rgb(var(--rose) / 0.202) 45%, rgb(var(--rose) / 0.056) 70%, rgb(var(--rose) / 0) 100%
+    );
+}
+
+.pageHome .band::before {
+  top: calc(var(--bleed) * -1);
+  bottom: calc(var(--bleed) * -1);
+}
+
+/* Services: a different hue behind each card. */
+.pageHome .services::before {
+  background-image:
+    radial-gradient(
+      calc(30 * var(--orb)) calc(24 * var(--orb)) at var(--orb-a),
+      rgb(var(--teal) / 0.62) 0%, rgb(var(--teal) / 0.459) 22%, rgb(var(--teal) / 0.223) 45%, rgb(var(--teal) / 0.062) 70%, rgb(var(--teal) / 0) 100%
+    ),
+    radial-gradient(
+      calc(32 * var(--orb)) calc(26 * var(--orb)) at var(--orb-b),
+      rgb(var(--violet) / 0.86) 0%, rgb(var(--violet) / 0.636) 22%, rgb(var(--violet) / 0.31) 45%, rgb(var(--violet) / 0.086) 70%, rgb(var(--violet) / 0) 100%
+    ),
+    radial-gradient(
+      calc(28 * var(--orb)) calc(22 * var(--orb)) at var(--orb-c),
+      rgb(var(--ember) / 0.56) 0%, rgb(var(--ember) / 0.414) 22%, rgb(var(--ember) / 0.202) 45%, rgb(var(--ember) / 0.056) 70%, rgb(var(--ember) / 0) 100%
+    ),
+    radial-gradient(
+      calc(36 * var(--orb)) calc(22 * var(--orb)) at var(--orb-d),
+      rgb(var(--electric) / 0.6) 0%, rgb(var(--electric) / 0.444) 22%, rgb(var(--electric) / 0.216) 45%, rgb(var(--electric) / 0.06) 70%, rgb(var(--electric) / 0) 100%
+    );
+  --orb-a: 12% 56%;
+  --orb-b: 50% 72%;
+  --orb-c: 90% 50%;
+  --orb-d: 64% 28%;
+}
+
+.pageHome .process::before {
+  background-image:
+    radial-gradient(
+      calc(40 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
+      rgb(var(--electric) / 0.76) 0%, rgb(var(--electric) / 0.562) 22%, rgb(var(--electric) / 0.274) 45%, rgb(var(--electric) / 0.076) 70%, rgb(var(--electric) / 0) 100%
+    ),
+    radial-gradient(
+      calc(26 * var(--orb)) calc(22 * var(--orb)) at var(--orb-b),
+      rgb(var(--rose) / 0.5) 0%, rgb(var(--rose) / 0.37) 22%, rgb(var(--rose) / 0.18) 45%, rgb(var(--rose) / 0.05) 70%, rgb(var(--rose) / 0) 100%
+    ),
+    radial-gradient(
+      calc(28 * var(--orb)) calc(22 * var(--orb)) at var(--orb-c),
+      rgb(var(--teal) / 0.52) 0%, rgb(var(--teal) / 0.385) 22%, rgb(var(--teal) / 0.187) 45%, rgb(var(--teal) / 0.052) 70%, rgb(var(--teal) / 0) 100%
+    );
+  --orb-a: 30% 54%;
+  --orb-b: 4% 30%;
+  --orb-c: 96% 62%;
+}
+
+/* Contact: the footer is short, so this layer stops inside it. */
+.pageHome .contact::before {
+  bottom: -4rem;
+  --fade-bottom: 8rem;
+  background-image:
+    radial-gradient(
+      calc(36 * var(--orb)) calc(26 * var(--orb)) at var(--orb-a),
+      rgb(var(--violet) / 0.84) 0%, rgb(var(--violet) / 0.622) 22%, rgb(var(--violet) / 0.302) 45%, rgb(var(--violet) / 0.084) 70%, rgb(var(--violet) / 0) 100%
+    ),
+    radial-gradient(
+      calc(40 * var(--orb)) calc(24 * var(--orb)) at var(--orb-b),
+      rgb(var(--electric) / 0.7) 0%, rgb(var(--electric) / 0.518) 22%, rgb(var(--electric) / 0.252) 45%, rgb(var(--electric) / 0.07) 70%, rgb(var(--electric) / 0) 100%
+    ),
+    radial-gradient(
+      calc(26 * var(--orb)) calc(20 * var(--orb)) at var(--orb-c),
+      rgb(var(--ember) / 0.5) 0%, rgb(var(--ember) / 0.37) 22%, rgb(var(--ember) / 0.18) 45%, rgb(var(--ember) / 0.05) 70%, rgb(var(--ember) / 0) 100%
+    );
+  --orb-a: 22% 50%;
+  --orb-b: 66% 62%;
+  --orb-c: 94% 38%;
+}
+
+/* A cobalt horizon behind the footer. The page ends in plain night. */
+.pageHome::after {
+  --fade-top: 9rem;
+  --fade-bottom: 6rem;
+  bottom: 0;
+  height: 28rem;
+  background-image:
+    radial-gradient(
+      calc(64 * var(--orb)) calc(12 * var(--orb)) at 50% 62%,
+      rgb(var(--cobalt) / 0.72) 0%, rgb(var(--cobalt) / 0.533) 22%, rgb(var(--cobalt) / 0.259) 45%, rgb(var(--cobalt) / 0.072) 70%, rgb(var(--cobalt) / 0) 100%
+    );
+}
+
+/* The short pages (sign in, 404, notes) get one screen of orbs. */
+.pageSolo::before,
+.notesPage::before {
+  --fade-top: 5.5rem;
+  --fade-bottom: 5.5rem;
+  top: 0;
+  bottom: 0;
+  background-image:
+    radial-gradient(
+      calc(44 * var(--orb)) calc(36 * var(--orb)) at var(--orb-a),
+      rgb(var(--electric) / 0.64) 0%, rgb(var(--electric) / 0.474) 22%, rgb(var(--electric) / 0.23) 45%, rgb(var(--electric) / 0.064) 70%, rgb(var(--electric) / 0) 100%
+    ),
+    radial-gradient(
+      calc(38 * var(--orb)) calc(30 * var(--orb)) at var(--orb-b),
+      rgb(var(--violet) / 0.82) 0%, rgb(var(--violet) / 0.607) 22%, rgb(var(--violet) / 0.295) 45%, rgb(var(--violet) / 0.082) 70%, rgb(var(--violet) / 0) 100%
+    ),
+    radial-gradient(
+      calc(32 * var(--orb)) calc(28 * var(--orb)) at var(--orb-c),
+      rgb(var(--teal) / 0.56) 0%, rgb(var(--teal) / 0.414) 22%, rgb(var(--teal) / 0.202) 45%, rgb(var(--teal) / 0.056) 70%, rgb(var(--teal) / 0) 100%
+    ),
+    radial-gradient(
+      calc(26 * var(--orb)) calc(22 * var(--orb)) at var(--orb-d),
+      rgb(var(--ember) / 0.46) 0%, rgb(var(--ember) / 0.34) 22%, rgb(var(--ember) / 0.166) 45%, rgb(var(--ember) / 0.046) 70%, rgb(var(--ember) / 0) 100%
+    );
+  --orb-a: 34% 46%;
+  --orb-b: 91% 19%;
+  --orb-c: 2% 82%;
+  --orb-d: 98% 78%;
+}
+
+/* On the 404 the signal is alone in the middle, so its halo moves there. */
+.pageSolo:has(.notFoundHome)::before {
+  --orb-a: 50% 40%;
+}
+
 /* ---------- Glass ---------- */
 
 .siteHeader,
-.servicesGroup,
+.service,
+.processStrip,
 .contactPanel,
 .signinPanel,
 .notesHeader,
 .notesWorkspace,
 .passkeyDialog {
-  border: 1px solid var(--glass-edge);
+  isolation: isolate;
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
   box-shadow: var(--glass-light), var(--glass-shadow);
@@ -141,45 +378,114 @@ textarea {
   backdrop-filter: var(--glass-filter);
 }
 
+.service,
+.processStrip,
+.contactPanel,
+.signinPanel,
+.notesHeader,
+.notesWorkspace {
+  position: relative;
+}
+
+/* The luminous rim: a gradient shown only in a one-pixel ring. Browsers that
+   cannot cut the ring keep the plain edge in --glass-light. */
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .siteHeader::before,
+  .service::before,
+  .processStrip::before,
+  .contactPanel::before,
+  .signinPanel::before,
+  .notesHeader::before,
+  .notesWorkspace::before,
+  .passkeyDialog::before {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    content: "";
+    pointer-events: none;
+  }
+}
+
 /* ---------- Page frame ---------- */
 
 .page {
-  /* On very wide screens the header, column and eagle stay one composition. */
   width: 100%;
-  max-width: 120rem;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  margin: 0 auto;
-  padding: max(12px, var(--inset-top)) max(var(--gutter), var(--inset-right))
-    max(22px, var(--inset-bottom)) max(var(--gutter), var(--inset-left));
+  padding-top: var(--header-top);
+  /* Glows may reach past the edge of the page. They are cut there, so they can
+     never widen it or lengthen it. (clip, unlike hidden, leaves the sticky
+     header working.) */
+  overflow: clip;
+}
+
+/* The floating bar leaves a strip of page above it. Whatever scrolls into that
+   strip fades to night at the edge of the screen instead of peeking over the bar. */
+.scrollEdge {
+  position: sticky;
+  top: var(--header-top);
+  z-index: 19;
+  height: 0;
+  flex: none;
+}
+
+.scrollEdge::before {
+  position: absolute;
+  top: calc(var(--header-top) * -1);
+  right: 0;
+  left: 0;
+  height: calc(var(--header-top) + 22px);
+  background: linear-gradient(
+    to bottom,
+    var(--night) 0,
+    var(--night) calc(var(--header-top) - 3px),
+    rgb(var(--night-channels) / 0.62) calc(var(--header-top) + 5px),
+    rgb(var(--night-channels) / 0.2) calc(var(--header-top) + 14px),
+    rgb(var(--night-channels) / 0) 100%
+  );
+  content: "";
+  pointer-events: none;
 }
 
 .siteHeader {
   position: sticky;
-  top: max(12px, var(--inset-top));
+  top: var(--header-top);
   z-index: 20;
-  min-height: 52px;
+  min-height: var(--header-h);
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 0 calc(var(--pad) * -1);
-  padding: 0 var(--pad);
+  margin: 0 var(--edge-right) 0 var(--edge-left);
+  padding: 0 10px 0 22px;
   border-radius: 999px;
+  background-color: var(--glass-fill-bar);
 }
 
 .wordmark {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  border-radius: 6px;
+  gap: 10px;
+  border-radius: 8px;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 1;
   text-decoration: none;
 }
@@ -192,7 +498,8 @@ textarea {
   grid-template-rows: repeat(5, 3px);
   gap: 1px;
   align-content: center;
-  color: var(--cobalt);
+  color: #8fb4ff;
+  filter: drop-shadow(0 0 6px rgb(var(--electric) / 0.9));
 }
 
 .wordmarkMark i {
@@ -205,29 +512,26 @@ textarea {
 .siteNav {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 2px;
 }
 
 .navLink,
 .notesHomeLink,
 .adminPasskeys,
 .adminSignout {
-  min-height: 44px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
-  padding: 0;
+  padding: 0 15px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  font-size: var(--small);
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1;
-  text-decoration: underline;
-  text-decoration-color: var(--underline);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-decoration: none;
   white-space: nowrap;
 }
 
@@ -235,40 +539,100 @@ textarea {
 .notesHomeLink:hover,
 .adminPasskeys:hover:not(:disabled),
 .adminSignout:hover {
-  text-decoration-color: currentColor;
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* Sign in is the one control in the bar, so it gets a pane of its own. */
+.navAction,
+.loginButton,
+.adminSignout {
+  margin-left: 8px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  font-weight: 600;
+}
+
+.navAction:hover,
+.loginButton:hover,
+.adminSignout:hover {
+  background: rgb(255 255 255 / 0.2);
 }
 
 .home {
-  position: relative;
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, var(--measure));
-  align-content: start;
-  row-gap: 72px;
-  padding: clamp(44px, 10vh, 88px) 0 72px;
-  font-size: var(--text);
-  line-height: 1.18;
-  letter-spacing: -0.01em;
+  display: flex;
+  flex-direction: column;
 }
 
-.home > * {
-  min-width: 0;
+.band {
+  position: relative;
+  padding: clamp(3.25rem, 7.5vw, 6.5rem) var(--edge-right) 0 var(--edge-left);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 1.3rem + 2.7vw, 3.25rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.band > .sectionTitle {
+  margin-bottom: clamp(1.25rem, 2.6vw, 2.25rem);
 }
 
 .siteFooter {
+  position: relative;
+  padding: clamp(2.75rem, 6vw, 4.5rem) var(--edge-right)
+    max(1.75rem, var(--inset-bottom)) var(--edge-left);
   color: var(--ink-muted);
   font-size: var(--small);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   line-height: 1.4;
+  text-align: center;
 }
 
 /* ---------- Eagle and signal ---------- */
 
 .signalStage {
   position: relative;
-  width: min(60vw, 13.75rem);
+  width: var(--emblem);
+  flex: none;
   aspect-ratio: 1;
   /* The canvas draws in this colour. */
-  color: var(--cobalt);
+  color: var(--signal);
+}
+
+/* The light the emblem throws: a gradient that reaches nothing inside its own
+   box. (A blurred shadow is cut off square, and the cut shows on a dark field.) */
+.signalStage::before {
+  position: absolute;
+  inset: -46%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--electric) / 0.58) 0%,
+    rgb(var(--electric) / 0.4) 24%,
+    rgb(var(--cobalt) / 0.26) 46%,
+    rgb(var(--cobalt) / 0.1) 70%,
+    rgb(var(--cobalt) / 0) 100%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+/* These glows are wider than a phone, and only overflow: clip on .page can cut
+   the excess without breaking the sticky header. Without it, do without them. */
+@supports not (overflow: clip) {
+  .signalStage::before,
+  .cta::before {
+    display: none;
+  }
 }
 
 .signalField {
@@ -281,6 +645,7 @@ textarea {
   height: 100%;
   display: block;
   border-radius: 50%;
+  filter: drop-shadow(0 0 4px rgb(var(--electric) / 0.9));
 }
 
 .signalStage .eagleWrap,
@@ -289,9 +654,13 @@ textarea {
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: 64%;
+  width: 66%;
   aspect-ratio: 237 / 57;
   transform: translate(-50%, -50%);
+  /* The cobalt glow. It sits on the wrapper because a filter on the masked
+     shape itself would be cut away by the mask. */
+  filter: drop-shadow(0 0 0.55rem rgb(var(--electric) / 0.95))
+    drop-shadow(0 0 2rem rgb(var(--cobalt) / 0.95));
 }
 
 .eagleWrap {
@@ -308,21 +677,18 @@ textarea {
 }
 
 .eagleWrap::after,
-.eagleMark {
-  background: var(--cobalt-deep);
-  mask: url("/eagle-icon.svg") center / contain no-repeat;
-  -webkit-mask: url("/eagle-icon.svg") center / contain no-repeat;
-}
-
-.eagleWrap::after {
+.eagleMark::after {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  background: var(--ink);
+  mask: url("/eagle-icon.svg") center / contain no-repeat;
+  -webkit-mask: url("/eagle-icon.svg") center / contain no-repeat;
   content: "";
+  pointer-events: none;
 }
 
 .eagleWrap:focus-visible {
-  outline-offset: 8px;
+  outline-offset: 10px;
 }
 
 .eagle {
@@ -366,105 +732,252 @@ textarea {
 /* ---------- Hero ---------- */
 
 .hero {
+  position: relative;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.75rem, 2.4vh, 2rem) var(--edge-right) clamp(1.25rem, 4.5vh, 3.5rem)
+    var(--edge-left);
+  text-align: center;
+}
+
+.pageHome .hero {
+  /* The first screen: everything from the eagle to the call to action. */
+  min-height: calc(100vh - var(--header-space));
+  min-height: calc(100svh - var(--header-space));
+}
+
+.heroEmblem {
+  --emblem: clamp(11rem, min(60vw, 44vh), 27rem);
+  --emblem: clamp(11rem, min(60vw, 44svh), 27rem);
 }
 
 .heroQuote,
-.notFoundCode,
-.sectionTitle,
-.signinTitle {
-  margin: 0;
+.notFoundCode {
+  margin: clamp(0.875rem, 3vh, 2rem) 0 0;
   color: var(--ink);
-  font-size: var(--text);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.18;
+  font-size: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
 }
 
 .heroLine,
 .notFoundText {
-  margin: 1.4em 0 0;
+  margin: clamp(0.75rem, 2vh, 1.25rem) 0 0;
   color: var(--ink);
-  font-weight: 400;
+  font-size: clamp(1.0625rem, 0.92rem + 0.66vw, 1.5rem);
+  font-weight: 450;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
 }
 
 .cta {
-  min-height: 44px;
+  min-height: 54px;
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  border-radius: 6px;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: rgba(47, 100, 199, 0.45);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.24em;
+  gap: 0.6em;
+  padding: 0 1.6em 0 1.75em;
+  border-radius: 999px;
+  background: var(--lit);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgb(255 255 255 / 0.5),
+    0 10px 22px -10px rgb(var(--electric) / 0.9);
+  color: var(--ink-on-light);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-decoration: none;
 }
 
 .hero .cta {
-  margin-top: 1.5em;
+  margin-top: clamp(1.125rem, 3.4vh, 2.25rem);
+}
+
+/* The halo under the call to action, drawn on the floor of the page. */
+.cta {
+  position: relative;
+}
+
+.cta::before {
+  position: absolute;
+  inset: -2.75rem -4.5rem -3.5rem;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--electric) / 0.62) 0%,
+    rgb(var(--electric) / 0.34) 34%,
+    rgb(var(--electric) / 0.1) 68%,
+    rgb(var(--electric) / 0) 100%
+  );
+  content: "";
+  pointer-events: none;
 }
 
 .cta:hover {
-  text-decoration-color: var(--cobalt);
+  background: var(--lit-hover);
 }
 
 .chevron {
-  width: 0.36em;
-  height: 0.54em;
+  width: 0.42em;
+  height: 0.63em;
   flex: none;
   overflow: visible;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.7;
+  stroke-width: 2;
 }
 
 /* ---------- Services ---------- */
 
-.services {
+.servicesGrid {
   display: grid;
-  gap: 18px;
-}
-
-.servicesGroup {
-  margin: 0 calc(var(--pad) * -1);
-  padding: 4px var(--pad);
-  border-radius: var(--radius-panel);
-  font-size: 1.125rem;
-  letter-spacing: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.875rem, 1.5vw, 1.375rem);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .service {
+  min-height: clamp(18rem, 27vw, 22rem);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 2.3vw, 2.125rem);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+/* A streak of light that crosses the card while the pointer is on it. */
+.service::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+      112deg,
+      rgb(255 255 255 / 0) 36%,
+      rgb(255 255 255 / 0.2) 48%,
+      rgb(255 255 255 / 0.05) 54%,
+      rgb(255 255 255 / 0) 64%
+    )
+    no-repeat 160% 0 / 260% 100%;
+  content: "";
+  pointer-events: none;
+}
+
+/* A small lens of the same glass, holding the icon. */
+.serviceIcon {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-  column-gap: 28px;
-  align-items: baseline;
-  padding: 20px 0;
-}
-
-.service + .service {
-  border-top: 1px solid var(--hairline);
-}
-
-.serviceName {
-  margin: 0;
+  place-items: center;
+  margin-bottom: auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      90% 90% at 28% 18%,
+      rgb(255 255 255 / 0.34) 0%,
+      rgb(255 255 255 / 0.08) 52%,
+      rgb(255 255 255 / 0.04) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 14px 28px -14px rgb(0 2 16 / 0.8);
   color: var(--ink);
-  font-size: inherit;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
 }
 
-.serviceBlurb {
-  margin: 0;
+.serviceGlyph {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+.serviceName,
+.stepName {
+  margin: 1.75rem 0 0;
+  color: var(--ink);
+  font-size: clamp(1.375rem, 1.14rem + 0.9vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+}
+
+.serviceBlurb,
+.stepBlurb {
+  margin: 0.625rem 0 0;
   color: var(--ink-muted);
-  line-height: 1.4;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+/* ---------- How I work ---------- */
+
+.processStrip {
+  --step-pad: clamp(1.5rem, 2.3vw, 2.125rem);
+  --index: 2.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-panel);
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  padding: var(--step-pad);
+}
+
+.stepIndex {
+  width: var(--index);
+  height: var(--index);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lit);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 5px rgb(255 255 255 / 0.14);
+  color: var(--ink-on-light);
+  font-size: 1.0625rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* The track from one step to the next. */
+.step:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--step-pad) + var(--index) / 2);
+  right: calc(0.875rem - var(--step-pad));
+  left: calc(var(--step-pad) + var(--index) + 0.875rem);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.7) 0%,
+    rgb(255 255 255 / 0.18) 100%
+  );
+  content: "";
+}
+
+.stepName {
+  margin-top: 1.5rem;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
 }
 
 /* ---------- Contact ---------- */
@@ -472,56 +985,75 @@ textarea {
 .contactPanel {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 18px;
-  margin: 0 calc(var(--pad) * -1);
-  padding: 28px var(--pad);
-  border-radius: var(--radius-panel);
+  align-items: center;
+  gap: clamp(1.375rem, 2.6vw, 2.25rem);
+  padding: clamp(2.5rem, 7vw, 5.5rem) clamp(1.25rem, 5vw, 4rem);
+  border-radius: clamp(var(--radius-panel), 4vw, 3rem);
+  text-align: center;
+}
+
+.contactTitle {
+  max-width: 15em;
+  font-size: clamp(1.875rem, 1.2rem + 2.9vw, 3.5rem);
+  text-wrap: balance;
 }
 
 /* A visible slot, not a contact method. See CONTACT in app/site.js. */
 .contactPlaceholder {
   margin: 0;
-  padding: 11px 16px;
-  border: 1px dashed var(--control-edge);
-  border-radius: 999px;
-  color: var(--ink-muted);
-  font-size: 0.9375rem;
+  padding: 0.85rem 1.5rem;
+  border: 1.5px dashed rgb(255 255 255 / 0.6);
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--ink);
+  font-size: 1rem;
   font-weight: 500;
-  letter-spacing: 0;
   line-height: 1.3;
+  text-wrap: balance;
 }
 
 /* ---------- Sign in ---------- */
 
 .signinHome {
-  padding-bottom: 24px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem var(--edge-right) max(1.5rem, var(--inset-bottom)) var(--edge-left);
+}
+
+.signinStage {
+  --emblem: clamp(9rem, 22vh, 13rem);
+  --emblem: clamp(9rem, 22svh, 13rem);
 }
 
 .signinPanel {
-  width: min(100% + var(--pad) * 2, 24rem + var(--pad) * 2);
+  width: min(100%, 26rem);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin: 0 calc(var(--pad) * -1);
-  padding: 26px var(--pad) var(--pad);
+  padding: 2rem 1.75rem 1.75rem;
   border-radius: var(--radius-panel);
   background-color: var(--glass-fill-strong);
-  letter-spacing: 0;
 }
 
 .signinTitle {
-  margin-bottom: 22px;
+  margin: 0 0 1.5rem;
+  color: var(--ink);
+  font-size: 2.125rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .signinForm {
   display: grid;
-  gap: 14px;
+  gap: 1rem;
 }
 
 .signinField {
   display: grid;
-  gap: 7px;
+  gap: 0.5rem;
   color: var(--ink);
   font-size: var(--small);
   font-weight: 600;
@@ -530,13 +1062,14 @@ textarea {
 
 .signinField input {
   width: 100%;
-  height: 48px;
-  padding: 0 14px;
+  height: 50px;
+  padding: 0 1rem;
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--control-fill);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
   transition:
     border-color 160ms ease,
@@ -544,15 +1077,15 @@ textarea {
 }
 
 .signinField input::placeholder {
-  color: #5a6a8c;
+  color: #b4c0e4;
   opacity: 1;
 }
 
 .signinField input:focus {
-  border-color: var(--cobalt-deep);
+  border-color: #ffffff;
   outline: 2px solid var(--focus);
   outline-offset: 1px;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgb(3 6 24 / 0.72);
 }
 
 .signinField input:disabled {
@@ -560,7 +1093,7 @@ textarea {
 }
 
 .signinField input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #f4f7fd inset;
+  -webkit-box-shadow: 0 0 0 1000px #101a45 inset;
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
@@ -571,18 +1104,18 @@ textarea {
 }
 
 .signinInputWrap input {
-  padding-right: 68px;
+  padding-right: 72px;
 }
 
 .signinReveal {
   position: absolute;
   top: 50%;
   right: 6px;
-  min-width: 52px;
-  height: 36px;
-  padding: 0 8px;
+  min-width: 56px;
+  height: 38px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
@@ -592,6 +1125,7 @@ textarea {
 }
 
 .signinReveal:hover {
+  background: rgb(255 255 255 / 0.1);
   color: var(--ink);
 }
 
@@ -607,7 +1141,7 @@ textarea {
 .notesAttachButton {
   border-radius: 999px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 650;
   transition:
     background-color 160ms ease,
     border-color 160ms ease;
@@ -616,17 +1150,18 @@ textarea {
 .signinSubmit,
 .notesSave,
 .passkeyAdd {
-  border: 1px solid var(--cobalt-deep);
-  background: var(--cobalt-deep);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  border: 0;
+  background: var(--lit);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 8px 18px -10px rgb(var(--electric) / 0.9);
+  color: var(--ink-on-light);
 }
 
 .signinSubmit:hover:not(:disabled),
 .notesSave:hover:not(:disabled),
 .passkeyAdd:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: var(--ink);
+  background: var(--lit-hover);
 }
 
 .signinPasskey,
@@ -640,15 +1175,15 @@ textarea {
 .signinPasskey:hover:not(:disabled),
 .passkeyRemove:hover:not(:disabled),
 .notesAttachButton:hover:not(:disabled) {
-  border-color: var(--cobalt-deep);
-  background: rgba(255, 255, 255, 0.86);
+  border-color: #ffffff;
+  background: rgb(255 255 255 / 0.16);
 }
 
 .signinSubmit,
 .signinPasskey {
   width: 100%;
-  height: 48px;
-  font-size: 15px;
+  height: 50px;
+  font-size: 1rem;
 }
 
 .signinSubmit {
@@ -702,14 +1237,15 @@ textarea {
 
 .notesHeader {
   width: min(100%, 1180px);
-  min-height: 52px;
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin: 0 auto;
-  padding: 0 var(--pad);
+  padding: 0 10px 0 22px;
   border-radius: 999px;
+  background-color: var(--glass-fill-strong);
 }
 
 .notesIdentity {
@@ -721,29 +1257,29 @@ textarea {
 
 .notesEyebrow {
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 
 .notesTitle {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1;
 }
 
 .notesPage > .notesTitle,
 .notesPage > .notesStatus {
-  padding: 16px var(--pad) 0;
+  padding: 16px 22px 0;
 }
 
 .notesActions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 2px;
 }
 
 .notesActions form {
@@ -755,7 +1291,6 @@ textarea {
   color: var(--ink-muted);
   cursor: default;
   opacity: 0.6;
-  text-decoration: none;
 }
 
 .passkeyDialog {
@@ -764,9 +1299,10 @@ textarea {
   max-height: calc(100dvh - 32px);
   padding: 0;
   overflow: hidden;
+  border: 0;
   border-radius: var(--radius-panel);
   outline: none;
-  background-color: rgba(248, 250, 254, 0.9);
+  background-color: rgb(10 16 46 / 0.78);
   color: var(--ink);
 }
 
@@ -803,9 +1339,9 @@ textarea {
 
 .passkeyHeader h2 {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
@@ -827,8 +1363,8 @@ textarea {
 }
 
 .passkeyClose:hover:not(:disabled) {
-  border-color: var(--cobalt-deep);
-  background: rgba(255, 255, 255, 0.86);
+  border-color: #ffffff;
+  background: rgb(255 255 255 / 0.16);
 }
 
 .passkeyClose:disabled,
@@ -861,7 +1397,7 @@ textarea {
 .passkeyDetails strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -935,7 +1471,10 @@ textarea {
 }
 
 .notesWorkspace:focus-within {
-  border-color: rgba(18, 61, 143, 0.42);
+  box-shadow:
+    var(--glass-light),
+    var(--glass-shadow),
+    0 0 0 1px rgb(255 255 255 / 0.4);
 }
 
 .notesEditor {
@@ -947,7 +1486,7 @@ textarea {
   resize: none;
   background: transparent;
   color: var(--ink);
-  caret-color: var(--cobalt-deep);
+  caret-color: #ffffff;
   font-size: 18px;
   font-weight: 450;
   line-height: 1.7;
@@ -956,7 +1495,7 @@ textarea {
 }
 
 .notesEditor::placeholder {
-  color: #5a6a8c;
+  color: #b4c0e4;
   opacity: 1;
 }
 
@@ -976,8 +1515,8 @@ textarea {
 }
 
 .notesAttachmentsDropping {
-  background: rgba(47, 100, 199, 0.14);
-  box-shadow: inset 0 0 0 2px var(--cobalt-deep);
+  background: rgb(var(--electric) / 0.3);
+  box-shadow: inset 0 0 0 2px #ffffff;
 }
 
 .notesAttachmentList {
@@ -999,7 +1538,7 @@ textarea {
   padding: 6px 6px 6px 8px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.78);
+  background: rgb(3 6 24 / 0.46);
 }
 
 .notesAttachmentOpen {
@@ -1029,7 +1568,7 @@ textarea {
 }
 
 .notesAttachmentThumb {
-  background: #e3eaf6;
+  background: #18224f;
   object-fit: cover;
 }
 
@@ -1037,10 +1576,10 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--cobalt-deep);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--ink-on-light);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .notesAttachmentText {
@@ -1080,8 +1619,8 @@ textarea {
 }
 
 .notesAttachmentRemove:hover:not(:disabled) {
-  border-color: var(--hairline);
-  background: #ffffff;
+  border-color: var(--control-edge);
+  background: rgb(255 255 255 / 0.12);
   color: var(--danger);
 }
 
@@ -1179,78 +1718,217 @@ textarea {
   opacity: 0.42;
 }
 
-/* ---------- Wide: the eagle takes the empty right-hand side ---------- */
+/* ---------- Wide: sign in sits beside the emblem ---------- */
 
-@media (min-width: 63.75em) {
-  .signalStage {
-    position: absolute;
-    top: clamp(20px, 5vh, 40px);
-    right: 0;
-    width: min(23.75rem, 100% - var(--measure) - 3rem);
+@media (min-width: 60em) {
+  .signinHome {
+    grid-template-columns: auto minmax(0, 26rem);
+    align-items: center;
+    gap: clamp(3rem, 9vw, 8rem);
+  }
+
+  .signinStage {
+    --emblem: clamp(17rem, min(30vw, 52vh), 25rem);
+    --emblem: clamp(17rem, min(30vw, 52svh), 25rem);
+  }
+
+  .signinPanel {
+    width: 26rem;
+  }
+}
+
+/* ---------- Medium: cards and steps stack ---------- */
+
+@media (max-width: 53.74em) {
+  .servicesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .service {
+    min-height: 0;
+  }
+
+  .serviceIcon {
+    margin-bottom: 0;
+  }
+
+  .serviceName {
+    margin-top: 1.5rem;
+  }
+
+  /* Stacked cards: the orbs alternate sides on the way down. */
+  .pageHome .services::before {
+    --orb-a: 16% 30%;
+    --orb-b: 86% 51%;
+    --orb-c: 14% 73%;
+    --orb-d: 84% 17%;
+  }
+
+  .pageHome .process::before {
+    --orb-a: 80% 44%;
+    --orb-b: 6% 26%;
+    --orb-c: 10% 70%;
+  }
+
+  .pageHome .contact::before {
+    --orb-a: 14% 42%;
+    --orb-b: 80% 60%;
+    --orb-c: 96% 26%;
+  }
+
+  /* The track turns to run down the left of the steps. */
+  .processStrip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--step-pad) * 0.5) 0;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: var(--index) minmax(0, 1fr);
+    column-gap: 1.125rem;
+    padding: calc(var(--step-pad) * 0.5) var(--step-pad);
+  }
+
+  .stepIndex {
+    grid-row: 1 / span 2;
+  }
+
+  .stepName {
+    min-height: var(--index);
+    display: flex;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .stepBlurb {
+    margin-top: 0.125rem;
+  }
+
+  .step:not(:last-child) {
+    padding-bottom: calc(var(--step-pad) * 0.5 + 0.75rem);
+  }
+
+  .step:not(:last-child)::after {
+    top: calc(var(--step-pad) * 0.5 + var(--index) + 0.5rem);
+    right: auto;
+    bottom: calc(0.5rem - var(--step-pad) * 0.5);
+    left: calc(var(--step-pad) + var(--index) / 2 - 1px);
+    width: 2px;
+    height: auto;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.7) 0%,
+      rgb(255 255 255 / 0.18) 100%
+    );
+  }
+}
+
+/* Stacked but still wide: the icon sits beside the text, not above it. */
+@media (min-width: 35em) and (max-width: 53.74em) {
+  .service {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+
+  .serviceIcon {
+    grid-row: 1 / span 2;
+  }
+
+  .serviceName {
+    margin-top: 0;
+    align-self: end;
+  }
+
+  .serviceBlurb {
+    margin-top: 0.375rem;
+    align-self: start;
   }
 }
 
 /* ---------- Narrow ---------- */
 
-@media (max-width: 63.74em) {
-  .home {
-    row-gap: 56px;
-    padding-top: 32px;
-  }
-
-  .home > .signalStage {
-    margin-bottom: -24px;
-  }
-
-  /* The sign-in form keeps the whole screen to itself. */
+@media (max-width: 59.99em) {
+  /* The sign-in form keeps a short screen to itself. */
   .signinStage {
     display: none;
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 59.99em) and (min-height: 46rem) {
+  .signinStage {
+    display: block;
+  }
+}
+
+@media (max-width: 40em) {
   :root {
-    --gutter: 24px;
-    --pad: 14px;
-    --radius-panel: 24px;
-    scroll-padding-top: 76px;
+    --header-top: max(10px, var(--inset-top));
+    --header-h: 52px;
+    --radius-panel: 28px;
+    --display: clamp(2.75rem, 15.4vw, 4.25rem);
+    --bleed: 11rem;
+    --fade: 8rem;
   }
 
-  .page {
-    padding-top: max(10px, var(--inset-top));
+  /* More links than the screen is wide: the wordmark takes its own row. */
+  .pageHome {
+    --header-h: 92px;
   }
 
   .siteHeader {
-    top: max(10px, var(--inset-top));
-    min-height: 48px;
-    gap: 12px;
+    padding: 0 8px 0 18px;
   }
 
-  .siteNav {
-    gap: 15px;
+  .siteHeaderStacked {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    padding: 3px 5px 5px;
+    border-radius: 28px;
   }
 
-  .home {
-    row-gap: 48px;
-    padding: 28px 0 56px;
+  .siteHeaderStacked .wordmark {
+    min-height: 40px;
+    justify-content: center;
   }
 
-  .service {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
-    padding: 18px 0;
+  .siteHeaderStacked .siteNav {
+    gap: 0;
   }
 
-  .contactPanel {
-    padding: 22px var(--pad);
+  .siteHeaderStacked .navLink {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: var(--small);
   }
 
-  .signinHome {
-    padding: 24px 0 16px;
+  .siteHeaderStacked .navAction {
+    margin-left: 4px;
+  }
+
+  .heroEmblem {
+    --emblem: clamp(9.5rem, min(70vw, 37vh), 20rem);
+    --emblem: clamp(9.5rem, min(70vw, 37svh), 20rem);
+  }
+
+  /* Two lines, broken after "above". */
+  .heroQuote {
+    max-width: 6.3em;
   }
 
   .signinPanel {
-    padding-top: 22px;
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+
+  .signinTitle {
+    margin-bottom: 1.125rem;
+    font-size: 1.875rem;
   }
 
   .notesPage {
@@ -1259,16 +1937,29 @@ textarea {
   }
 
   .notesHeader {
-    min-height: 48px;
-    gap: 10px;
+    min-height: 52px;
+    gap: 6px;
+    padding: 0 6px 0 16px;
   }
 
   .notesIdentity {
     gap: 8px;
   }
 
-  .notesActions {
-    gap: 13px;
+  .notesEyebrow,
+  .notesTitle {
+    font-size: 0.9375rem;
+  }
+
+  .notesActions .notesHomeLink,
+  .notesActions .adminPasskeys,
+  .notesActions .adminSignout {
+    padding: 0 10px;
+    font-size: var(--small);
+  }
+
+  .notesActions .adminSignout {
+    margin-left: 4px;
   }
 
   .passkeyDialog {
@@ -1330,16 +2021,74 @@ textarea {
 }
 
 @media (max-width: 359px) {
-  .siteNav {
-    gap: 12px;
+  .siteHeaderStacked .navLink {
+    padding: 0 3px;
+  }
+
+  /* Keep the consultant line on one line, and the call to action on screen. */
+  .heroLine {
+    font-size: 1rem;
   }
 
   .notesHeader {
-    gap: 8px;
+    gap: 4px;
+    padding: 0 4px 0 12px;
   }
 
-  .notesActions {
-    gap: 10px;
+  .notesIdentity {
+    gap: 5px;
+  }
+
+  .notesEyebrow,
+  .notesTitle {
+    font-size: var(--small);
+  }
+
+  .notesActions .notesHomeLink,
+  .notesActions .adminPasskeys,
+  .notesActions .adminSignout {
+    padding: 0 5px;
+    font-size: 0.8125rem;
+  }
+
+  .notesActions .adminSignout {
+    margin-left: 2px;
+    padding: 0 8px;
+  }
+}
+
+/* ---------- Short and wide (a phone on its side): the emblem sits beside the type ---------- */
+
+@media (min-width: 40.01em) and (max-height: 30em) {
+  :root {
+    --display: clamp(2.5rem, 6vw, 3.75rem);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, auto);
+    align-content: center;
+    justify-content: center;
+    justify-items: start;
+    column-gap: clamp(1.5rem, 5vw, 3.5rem);
+    text-align: left;
+  }
+
+  .heroEmblem {
+    --emblem: clamp(9rem, min(34vw, 60vh), 16rem);
+    --emblem: clamp(9rem, min(34vw, 60svh), 16rem);
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+
+  .heroQuote,
+  .notFoundCode {
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .hero .cta {
+    align-self: start;
   }
 }
 
@@ -1347,23 +2096,25 @@ textarea {
 
 @media (max-height: 680px) {
   .signinHome {
-    padding-top: 20px;
+    padding-top: 0.75rem;
+    padding-bottom: max(0.75rem, var(--inset-bottom));
   }
 
   .signinPanel {
-    padding-top: 18px;
+    padding-top: 1.125rem;
   }
 
   .signinTitle {
-    margin-bottom: 14px;
+    margin-bottom: 0.875rem;
+    font-size: 1.625rem;
   }
 
   .signinForm {
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .signinField {
-    gap: 5px;
+    gap: 0.375rem;
   }
 
   .signinField input,
@@ -1406,71 +2157,101 @@ textarea {
   .notesHomeLink,
   .adminPasskeys,
   .adminSignout {
-    transition: text-decoration-color 160ms ease;
+    transition: background-color 160ms ease;
+  }
+}
+
+/* The light sweep answers the pointer; it never runs on its own. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .service::after {
+    transition: background-position 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .service:hover::after {
+    background-position: -60% 0;
   }
 }
 
 /* ---------- Solid fallbacks ---------- */
 
-/* No backdrop-filter: nothing blurs what is behind a panel, so the panel
-   itself has to be opaque enough to carry its text. */
+/* No backdrop-filter: nothing blurs what is behind a pane, so the pane itself
+   has to be opaque enough to carry its text. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --glass-fill: rgba(248, 250, 254, 0.94);
-    --glass-fill-strong: rgba(251, 252, 254, 0.97);
-    --glass-edge: rgba(18, 61, 143, 0.16);
-    --scrim: rgba(12, 34, 80, 0.5);
+    --glass-fill: rgb(11 17 50 / 0.93);
+    --glass-fill-strong: rgb(10 15 44 / 0.96);
+    --glass-fill-bar: rgb(10 15 44 / 0.96);
+    --control-fill: rgb(3 6 24 / 0.7);
+    --scrim: rgb(3 5 18 / 0.8);
   }
 
   .passkeyDialog {
-    background-color: #f8fafe;
+    background-color: #0d1438;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-fill: #f7f9fd;
-    --glass-fill-strong: #fbfcfe;
-    --glass-fill-inner: #f1f5fb;
-    --glass-edge: rgba(18, 61, 143, 0.18);
+    --glass-fill: #0d1438;
+    --glass-fill-strong: #0b1130;
+    --glass-fill-bar: #0b1130;
+    --glass-fill-inner: #16204d;
     --glass-filter: none;
     --glass-sheen: none;
-    --control-fill: #ffffff;
-    --scrim: rgba(12, 34, 80, 0.55);
+    --control-fill: #060a22;
+    --scrim: rgb(3 5 18 / 0.86);
     --scrim-filter: none;
   }
 
   .passkeyDialog {
-    background-color: #f8fafe;
+    background-color: #0d1438;
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --ink-muted: var(--ink);
-    --hairline: rgba(12, 34, 80, 0.55);
-    --control-edge: var(--ink);
-    --underline: currentColor;
-    --glass-fill: #ffffff;
-    --glass-fill-strong: #ffffff;
-    --glass-fill-inner: #ffffff;
-    --glass-edge: var(--ink);
+    --ink: #ffffff;
+    --ink-muted: #ffffff;
+    --hairline: rgb(255 255 255 / 0.6);
+    --control-edge: #ffffff;
+    --glass-fill: #050818;
+    --glass-fill-strong: #050818;
+    --glass-fill-bar: #050818;
+    --glass-fill-inner: #0d1438;
+    --glass-edge: #ffffff;
+    --glass-rim: linear-gradient(#ffffff, #ffffff);
     --glass-filter: none;
     --glass-sheen: none;
-    --control-fill: #ffffff;
+    --control-fill: #000000;
     --scrim-filter: none;
   }
 
   .passkeyDialog {
-    background-color: #ffffff;
+    background-color: #050818;
   }
 }
 
 @media (forced-colors: active) {
   .eagleWrap::after,
-  .eagleMark {
+  .eagleMark::after {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+
+  .siteHeader,
+  .service,
+  .processStrip,
+  .contactPanel,
+  .signinPanel,
+  .notesHeader,
+  .notesWorkspace,
+  .cta,
+  .stepIndex,
+  .serviceIcon,
+  .navAction,
+  .loginButton,
+  .adminSignout {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -1478,16 +2259,28 @@ textarea {
   :root {
     --ink: #000000;
     --ink-muted: #222222;
+    --night: #ffffff;
+    --hairline: #999999;
     --glass-fill: transparent;
     --glass-fill-strong: transparent;
+    --glass-fill-bar: transparent;
     --glass-filter: none;
     --glass-sheen: none;
+    --glass-rim: linear-gradient(#999999, #999999);
     --glass-light: 0 0 0 0 transparent;
     --glass-shadow: 0 0 0 0 transparent;
-    background: #ffffff;
+    color-scheme: light;
   }
 
-  body::before,
+  .pageHome .hero::before,
+  .pageHome .band::before,
+  .pageHome::after,
+  .pageSolo::before,
+  .notesPage::before,
+  .signalStage::before,
+  .cta::before,
+  .service::after,
+  .scrollEdge,
   .signalField {
     display: none;
   }
@@ -1496,12 +2289,43 @@ textarea {
     position: static;
   }
 
-  .page {
+  .page,
+  .pageHome .hero {
     min-height: 0;
   }
 
+  .signalStage .eagleWrap,
+  .eagleMark,
+  .wordmarkMark {
+    filter: none;
+  }
+
   .eagleWrap::after,
-  .eagleMark {
+  .eagleMark::after {
     background: #000000;
+  }
+
+  .wordmarkMark {
+    color: #000000;
+  }
+
+  .cta,
+  .stepIndex,
+  .serviceIcon,
+  .navAction,
+  .loginButton {
+    border: 1px solid #000000;
+    background: transparent;
+    box-shadow: none;
+    color: #000000;
+  }
+
+  .step:not(:last-child)::after {
+    background: #999999;
+  }
+
+  .contactPlaceholder {
+    border-color: #000000;
+    background: transparent;
   }
 }

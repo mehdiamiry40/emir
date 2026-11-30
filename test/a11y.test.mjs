@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -114,6 +115,8 @@ test("homepage, sign-in and 404 have no WCAG A/AA axe violations", async (t) => 
 // Runs in the page: every visible run of text, with its colour and position.
 function collectTextRuns() {
   const runs = [];
+  const bar = document.querySelector(".siteHeader");
+  const barRect = bar?.getBoundingClientRect();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -126,19 +129,28 @@ function collectTextRuns() {
     if (style.visibility === "hidden" || style.display === "none") continue;
     const range = document.createRange();
     range.selectNodeContents(node);
+    // Text sliding under the sticky header is covered by it: only the part
+    // that is still showing below the bar has to be readable.
+    const underBar = bar && !bar.contains(element);
     const rects = [...range.getClientRects()]
+      .map((rect) => {
+        const top =
+          underBar && rect.left < barRect.right && rect.right > barRect.left
+            ? Math.max(rect.top, barRect.bottom)
+            : rect.top;
+        return { left: rect.left, top, width: rect.width, height: rect.bottom - top };
+      })
       .filter(
         (rect) =>
           rect.width > 1 &&
           rect.height > 1 &&
-          rect.bottom > 0 &&
+          rect.top + rect.height > 0 &&
           rect.top < window.innerHeight &&
-          rect.right > 0 &&
+          rect.left + rect.width > 0 &&
           rect.left < window.innerWidth,
       )
       .map((rect) => [rect.left, rect.top, rect.width, rect.height]);
     if (!rects.length) continue;
-    // skip text that is scrolled underneath the sticky header
     const [left, top, width, height] = rects[0];
     const onTop = document.elementFromPoint(left + width / 2, top + height / 2);
     if (onTop && onTop !== element && !element.contains(onTop) && !onTop.contains(element)) {
@@ -212,11 +224,26 @@ const HIDE_TEXT = `
   .chevron { stroke: transparent !important; }
 `;
 
-test("text keeps WCAG AA contrast on the gradient and through the glass", async (t) => {
+const stylesSource = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+// What a browser without backdrop-filter gets: the stylesheet's own fallback
+// block, forced on, with every blur switched off.
+const unsupportedBlock = stylesSource.match(
+  /@supports not \(\(backdrop-filter: blur\(1px\)\)[^{]*\{([\s\S]*?)\n\}\n/,
+)?.[1];
+const NO_BACKDROP_FILTER = `${unsupportedBlock}
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+`;
+
+test("text keeps WCAG AA contrast over the orbs and through the glass", async (t) => {
   // axe cannot see through a gradient, a backdrop blur or a translucent panel:
   // it files that text as "incomplete" instead of checking it. So measure it.
   // Read each run's colour, hide the text, and compare against what is really
-  // painted behind it, at every scroll position the sticky header can cover.
+  // painted behind it, at every scroll position, so each pane is measured over
+  // every orb it can sit on and the sticky header over everything it can cover.
+  assert.ok(unsupportedBlock, "the stylesheet has a fallback for no backdrop-filter");
   const { server, url } = await startServer();
   t.after(async () => {
     server.kill();
@@ -235,6 +262,7 @@ test("text keeps WCAG AA contrast on the gradient and through the glass", async 
 
   const failures = [];
   let measured = 0;
+  let lowest = { ratio: Infinity, label: "" };
 
   async function measure(label) {
     const runs = await page.evaluate(collectTextRuns);
@@ -245,6 +273,9 @@ test("text keeps WCAG AA contrast on the gradient and through the glass", async 
     runs.forEach((run, index) => {
       measured += 1;
       const required = run.large ? 3 : 4.5;
+      if (ratios[index] / required < lowest.ratio / (lowest.required ?? 1)) {
+        lowest = { ratio: ratios[index], required, label: `${label}: "${run.text}"` };
+      }
       if (ratios[index] < required) {
         failures.push(`${label}: "${run.text}" is ${ratios[index].toFixed(2)}:1, needs ${required}:1`);
       }
@@ -257,19 +288,24 @@ test("text keeps WCAG AA contrast on the gradient and through the glass", async 
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-    for (const reduceTransparency of [false, true]) {
-      // the solid panels used when blur is unwanted have to pass as well
+    // The solid panes used when blur is unwanted or unavailable have to pass too.
+    for (const mode of ["glass", "reduced transparency", "no backdrop-filter"]) {
       await transparency.send("Emulation.setEmulatedMedia", {
         features: [
           {
             name: "prefers-reduced-transparency",
-            value: reduceTransparency ? "reduce" : "no-preference",
+            value: mode === "reduced transparency" ? "reduce" : "no-preference",
           },
         ],
       });
-      const mode = reduceTransparency ? "solid panels" : "glass";
+      const open = async (path) => {
+        await page.goto(`${url}${path}`, { waitUntil: "load" });
+        if (mode === "no backdrop-filter") {
+          await page.addStyleTag({ content: NO_BACKDROP_FILTER });
+        }
+      };
 
-      await page.goto(url, { waitUntil: "load" });
+      await open("/");
       await page.locator('.signalCanvas[data-ready="true"]').waitFor();
       const maxScroll = await page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight,
@@ -281,12 +317,15 @@ test("text keeps WCAG AA contrast on the gradient and through the glass", async 
       }
 
       for (const path of ["/signin", "/this-page-has-flown-away"]) {
-        await page.goto(`${url}${path}`, { waitUntil: "load" });
+        await open(path);
         await measure(`${path} ${viewport.label} ${mode}`);
       }
     }
   }
 
-  assert.ok(measured > 100, `expected to measure the page's text, measured ${measured} runs`);
+  t.diagnostic(
+    `measured ${measured} runs; closest to its limit: ${lowest.label} at ${lowest.ratio.toFixed(2)}:1 (needs ${lowest.required}:1)`,
+  );
+  assert.ok(measured > 300, `expected to measure the page's text, measured ${measured} runs`);
   assert.deepEqual(failures, [], "every run of text should meet WCAG AA against its real background");
 });

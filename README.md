@@ -3,35 +3,58 @@
 One page. One eagle. Live at [www.emir.com.au](https://www.emir.com.au).
 
 The personal homepage of a web, SEO and advertising consultant: a one-page
-Next.js site with a short statement, three services, a contact panel, and a
-password-protected private page.
+Next.js site with a hero, three services, a short process, a contact panel, and
+a password-protected private page.
 
 ## Design
 
-A quiet, left-aligned column of body-sized type on a pale mist background with
-a soft cobalt wash, under frosted "liquid glass" panels (the header, the
-services group, the contact panel, the sign-in card, and the notes workspace).
-The eagle and its signal are the personal mark beside the text, not a
-full-screen canvas. The page scrolls down; it must never scroll sideways.
+A dark stage: deep navy, with large colour orbs behind every section, under
+"liquid glass" panes (the header, the three service cards, the process strip,
+the contact panel, the sign-in card, and the notes workspace). The hero is a
+display headline under the eagle and its 128-ray signal, which glow as the
+page's emblem. The page scrolls down; it must never scroll sideways.
 
-- Every glass surface reads its fill, edge, and blur from the `--glass-*`
+- **The orbs belong to the document, not the viewport.** Each section paints
+  its own layer of orbs (`.hero::before`, `.band::before`), which reaches into
+  its neighbours and fades out with a smoothstep mask before its own edge. So
+  the colour runs from the top of the page to the bottom with no seam, in the
+  browser and in a full-page capture, and the page begins and ends in plain
+  `--night`, where it meets the browser chrome. `test/visual-smoke.test.mjs`
+  captures the bare backdrop and fails on any straight edge in it. Do not move
+  the orbs to a `position: fixed` layer: a full-page capture paints that once,
+  one screen tall, and the rest of the page is left flat.
+- **Glows are gradients, not blurred shadows.** Chromium cuts a `box-shadow` or
+  `text-shadow` off square at its blur radius, and on a dark field that cut
+  shows as a faint rectangle. Wide glows (the emblem, the call to action) are
+  radial gradients that reach zero inside their own box.
+- Every glass pane reads its fill, rim, sheen, and blur from the `--glass-*`
   custom properties at the top of `app/globals.css`. Browsers without
   `backdrop-filter`, and visitors who ask for reduced transparency or more
-  contrast, get solid panels from the fallback blocks at the end of that file.
+  contrast, get solid panes from the fallback blocks at the end of that file.
+  A pane inside a pane cannot blur the page (its parent is its backdrop), so
+  controls inside a pane use plain translucent fills.
+- Nothing moves on its own except the signal. The light sweep on a service
+  card answers the pointer, and reduced motion switches it, smooth scrolling,
+  and the signal's animation off.
 - Text must meet WCAG AA against what is really painted behind it. axe cannot
   see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
-  screenshots, at every scroll position the sticky header can cover.
+  screenshots at every scroll position, as glass, with reduced transparency,
+  and with `backdrop-filter` switched off. The sticky header passes over the
+  white call to action, so it carries more fill than the cards
+  (`--glass-fill-bar`).
 - `THEME_COLOR` in `app/site.js` is the page background. The browser chrome,
-  the manifest, the social card, and `--mist` in the stylesheet must match it;
-  a test checks that they do.
+  the manifest, the social card, and `--night` in the stylesheet must match
+  it; a test checks that they do.
 
 ### Content rules
 
 The public pages say only what is true and already decided: the wordmark, the
-statement, the consultant line, the three services (what each one is, with no
-results, clients, tools, or prices), and `emir.com.au`. Do not add a street
-address, phone number, email address, social links, testimonials, or
-`LocalBusiness` structured data.
+statement, the consultant line, the three services (what each one is), the
+three steps of the process (what each step is), and `emir.com.au`. No results,
+clients, tools, prices, timelines, or testimonials. Do not add a street
+address, phone number, email address, social links, or `LocalBusiness`
+structured data. The service icons in `app/service-icons.jsx` are drawn for
+this site; do not swap in an icon set or a brand mark.
 
 **Contact is a placeholder.** There is no public contact method yet, so the
 contact panel shows the visible text "Placeholder: contact method to be
@@ -133,7 +156,8 @@ card.**
 
 ## Structure
 
-- `app/page.jsx` — the homepage: statement, eagle signal, services, contact
+- `app/page.jsx` — the homepage: hero, services, how I work, contact
+- `app/service-icons.jsx` — the three service icons
 - `app/site.js` — name, description, theme color, and the `CONTACT` placeholder
 - `app/site-header.jsx` — the glass header shared by the public pages
 - `app/globals.css` — the whole theme, including the solid fallbacks

@@ -6,13 +6,14 @@ export const SOCIAL_DESCRIPTION = "EMIR — Rise above the noise.";
 export const SIGNIN_PATH = "/signin";
 export const ADMIN_PATH = "/admin";
 
-// The pale mist the public pages sit on. The browser chrome, the manifest and the
-// social card all read this, so they change together.
-export const THEME_COLOR = "#eef2f9";
-// The social card draws the signal in BRAND_COLOR and its type in INK_COLOR.
-// They match --cobalt and --ink in app/globals.css.
-export const BRAND_COLOR = "#2f64c7";
-export const INK_COLOR = "#0c2250";
+// The night field every page is staged on. The browser chrome, the manifest and
+// the social card all read this, so they change together. It matches --night in
+// app/globals.css.
+export const THEME_COLOR = "#070b1f";
+// The social card draws the signal in SIGNAL_COLOR and sets its type and eagle
+// in INK_COLOR. They match --signal and --ink in app/globals.css.
+export const SIGNAL_COLOR = "#a9c6ff";
+export const INK_COLOR = "#f6f8ff";
 
 // TODO(contact): the site has no public contact method yet, and none is invented
 // here. Set `href` to the real target (a mailto:, tel: or https: link) and `label`

@@ -84,11 +84,12 @@ test("prerendered homepage renders no date", () => {
   assert.doesNotMatch(prerenderedHome, /Today is/);
 });
 
-test("homepage is one page: statement, three services, contact, footer", () => {
+test("homepage sections run in order: hero, three services, how I work, contact, footer", () => {
   const order = [
-    'class="siteHeader"',
+    '<header class="siteHeader',
     'class="hero"',
     'id="services"',
+    'id="how-i-work"',
     'id="contact"',
     'class="siteFooter"',
   ].map((marker) => prerenderedHome.indexOf(marker));
@@ -100,16 +101,43 @@ test("homepage is one page: statement, three services, contact, footer", () => {
   assert.match(prerenderedHome, /<h1 class="heroQuote"[^>]*>Rise above the noise\.<\/h1>/);
   assert.match(prerenderedHome, />Web, SEO and advertising consultant\.</);
 
+  // the eagle and its signal sit inside the hero, as its emblem
+  const hero = prerenderedHome.slice(order[1], order[2]);
+  assert.match(hero, /data-ray-count="128"/);
+  assert.match(hero, /aria-label="Animate eagle"/);
+  assert.match(hero, /<a class="cta" href="#contact">Get in touch/);
+
+  // three service cards, each with its own drawn icon
+  const services = prerenderedHome.slice(order[2], order[3]);
   assert.deepEqual(
-    [...prerenderedHome.matchAll(/<h3 class="serviceName">([^<]+)<\/h3>/g)].map(
-      (match) => match[1],
-    ),
+    [...services.matchAll(/<h3 class="serviceName">([^<]+)<\/h3>/g)].map((match) => match[1]),
     ["Web design and development", "SEO", "Advertising"],
   );
+  assert.equal(services.match(/<svg class="serviceGlyph"[^>]*aria-hidden="true"/g)?.length, 3);
 
-  // header and hero links land on sections that exist
-  for (const id of ["services", "contact"]) {
-    assert.match(prerenderedHome, new RegExp(`href="#${id}"`));
+  // a three-step process, as an ordered list
+  const process = prerenderedHome.slice(order[3], order[4]);
+  assert.match(process, /<h2 class="sectionTitle" id="process-title">How I work<\/h2>/);
+  assert.match(process, /<ol class="processStrip" role="list">/);
+  assert.deepEqual(
+    [...process.matchAll(/<h3 class="stepName">([^<]+)<\/h3>/g)].map((match) => match[1]),
+    ["Discover", "Design and build", "Launch and refine"],
+  );
+
+  // the header links, in order, land on sections that exist
+  const header = prerenderedHome.slice(order[0], order[1]);
+  assert.deepEqual(
+    [...header.matchAll(/<a class="[^"]*navLink[^"]*" href="([^"]+)">([^<]+)<\/a>/g)].map(
+      (match) => [match[1], match[2]],
+    ),
+    [
+      ["#services", "Services"],
+      ["#how-i-work", "How I work"],
+      ["#contact", "Contact"],
+      ["/signin", "Sign in"],
+    ],
+  );
+  for (const id of ["services", "how-i-work", "contact"]) {
     assert.equal(prerenderedHome.match(new RegExp(` id="${id}"`, "g"))?.length, 1);
   }
   assert.match(
@@ -118,7 +146,7 @@ test("homepage is one page: statement, three services, contact, footer", () => {
   );
 });
 
-test("homepage invents no contact details, business identity or copyright date", () => {
+test("homepage invents no contact details, business identity, claims or copyright date", () => {
   if (CONTACT.href === null) {
     // no contact method exists yet: a labelled placeholder, never a made-up one
     assert.match(prerenderedHome, /data-placeholder="contact"/);
@@ -129,11 +157,25 @@ test("homepage invents no contact details, business identity or copyright date",
     assert.ok(prerenderedHome.includes(`href="${CONTACT.href}"`));
     assert.doesNotMatch(prerenderedHome, /data-placeholder=/);
   }
+  assert.match(siteSource, /export const CONTACT = \{ href: null, label: null \};/);
   assert.doesNotMatch(
     prerenderedHome,
-    /LocalBusiness|PostalAddress|streetAddress|"telephone"|Marshall Road/i,
+    /LocalBusiness|PostalAddress|streetAddress|"telephone"|Marshall Road|A Plus|Caraway/i,
   );
   assert.doesNotMatch(prerenderedHome, /©|&copy;|copyright/i);
+  // the copy describes the work; it never counts, dates, prices or quotes anything
+  const copy = [
+    ...prerenderedHome.matchAll(
+      /<(?:h3|p) class="(?:serviceName|serviceBlurb|stepName|stepBlurb)">([^<]+)</g,
+    ),
+  ].map((match) => match[1]);
+  assert.equal(copy.length, 12, "three services and three steps, each a name and a line");
+  for (const line of copy) {
+    assert.doesNotMatch(
+      line,
+      /\d|%|\$|award|clients?\b|guarantee|testimonial|years?\b|results?\b|best|leading|expert/i,
+    );
+  }
 });
 
 test("description and social tags describe the same site", () => {
@@ -153,20 +195,44 @@ test("description and social tags describe the same site", () => {
   }
 });
 
-test("glass panels have a solid fallback and honour reduced transparency", () => {
+test("glass is heavy by default, with solid fallbacks and no motion of its own", () => {
   assert.match(stylesSource, /-webkit-backdrop-filter: var\(--glass-filter\);\s+backdrop-filter: var\(--glass-filter\);/);
+  // a real blur with boosted saturation, not a faint frost
+  const filter = stylesSource.match(/\n  --glass-filter: ([^;]+);/)?.[1] ?? "";
+  assert.ok(Number(filter.match(/blur\((\d+)px\)/)?.[1]) >= 24, `heavy blur, got "${filter}"`);
+  assert.ok(Number(filter.match(/saturate\((\d+)%\)/)?.[1]) >= 150, `saturation, got "${filter}"`);
+  // a luminous rim and a sheen on every pane
+  assert.match(stylesSource, /\n  --glass-rim: linear-gradient\(/);
+  assert.match(stylesSource, /\n  --glass-sheen:\s+radial-gradient\(/);
+  assert.match(stylesSource, /background: var\(--glass-rim\);/);
+
   assert.match(
     stylesSource,
     /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/,
   );
+  const unsupported = stylesSource.match(
+    /@supports not \(\(backdrop-filter: blur\(1px\)\)[^{]*\{([\s\S]*?)\n\}\n/,
+  )?.[1];
+  const fallbackAlpha = Number(unsupported?.match(/--glass-fill: rgb\([\d ]+ \/ ([\d.]+)\);/)?.[1]);
+  assert.ok(fallbackAlpha >= 0.9, "without backdrop-filter the panes are close to solid");
+
   const reduced = stylesSource.match(
     /@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n\}\n/,
   )?.[1];
   assert.ok(reduced, "reduced-transparency block is present");
   assert.match(reduced, /--glass-filter: none;/);
+  assert.match(reduced, /--glass-sheen: none;/);
   assert.match(reduced, /--glass-fill: #[0-9a-f]{6};/);
-  // nothing animates on its own outside a no-preference motion query
-  assert.doesNotMatch(stylesSource, /fadeUp|signalIn/);
+
+  // the eagle's flap answers a click; nothing loops, and nothing enters on load
+  assert.deepEqual(stylesSource.match(/@keyframes\s+[\w-]+/g), ["@keyframes flap"]);
+  assert.doesNotMatch(stylesSource, /infinite|fadeUp|signalIn/);
+  // the light sweep on a card only runs for a pointer, and never with reduced motion
+  assert.match(
+    stylesSource,
+    /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{\s+\.service::after \{\s+transition:/,
+  );
+  assert.equal(stylesSource.match(/\.service:hover::after/g)?.length, 1);
 });
 
 test("canonical and analytics stay on the public homepage", () => {
@@ -204,17 +270,29 @@ test("sign-in page exposes password and passkey authentication", () => {
   assert.match(signInPageSource, /\n\s+Home\n/);
 });
 
-test("manifest, theme-color and the stylesheet share one background color", () => {
+test("manifest, theme-color and the stylesheet share one dark background color", () => {
   assert.match(THEME_COLOR, /^#[0-9a-f]{6}$/);
+  // a dark navy: every channel low, blue the strongest, and not flat black
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(THEME_COLOR.slice(at, at + 2), 16));
+  assert.ok(red < 0x20 && green < 0x20 && blue < 0x40, `${THEME_COLOR} should be dark`);
+  assert.ok(blue > red && blue > green && blue >= 0x18, `${THEME_COLOR} should be navy`);
   assert.equal(prerenderedManifest.background_color, THEME_COLOR);
   assert.equal(prerenderedManifest.theme_color, THEME_COLOR);
   assert.ok(
     prerenderedHome.includes(`<meta name="theme-color" content="${THEME_COLOR}"/>`),
   );
-  assert.ok(stylesSource.includes(`--mist: ${THEME_COLOR};`));
+  assert.ok(stylesSource.includes(`--night: ${THEME_COLOR};`));
+  assert.match(stylesSource, /color-scheme: dark;/);
+  // the page runs under the iOS status bar, whose text has to be white
+  assert.match(layoutSource, /statusBarStyle: "black-translucent"/);
+  assert.ok(
+    prerenderedHome.includes(
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>',
+    ),
+  );
   // the social card is drawn on the same color, and says so
   assert.match(opengraphSource, /backgroundColor: THEME_COLOR/);
-  assert.match(opengraphSource, /export const alt = "[^"]*pale mist background"/);
+  assert.match(opengraphSource, /export const alt =\s+"[^"]*dark navy background"/);
   assert.ok(
     prerenderedManifest.icons.some(
       (icon) => icon.src === "/icon-512-maskable.png" && icon.purpose === "maskable",

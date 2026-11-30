@@ -20,7 +20,7 @@ export default function SignInPage() {
   return (
     <>
       <SessionRedirect />
-      <div className="page">
+      <div className="page pageSolo">
         <SiteHeader>
           <Link className="loginButton navLink" href="/">
             Home

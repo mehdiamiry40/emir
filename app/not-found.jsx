@@ -13,14 +13,14 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <div className="page">
+    <div className="page pageSolo">
       <SiteHeader />
-      <main className="home" aria-label="Page not found">
+      <main className="home notFoundHome" aria-label="Page not found">
         {/* The signal with nothing at its centre: the eagle has flown away. */}
-        <div className="signalStage" aria-hidden="true">
-          <SignalField />
-        </div>
         <section className="hero">
+          <div className="signalStage heroEmblem" aria-hidden="true">
+            <SignalField />
+          </div>
           <h1 className="notFoundCode">404</h1>
           <p className="notFoundText">This page has flown away.</p>
           <Link className="homeLink cta" href="/">

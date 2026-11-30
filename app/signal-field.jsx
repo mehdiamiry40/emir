@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 const RAY_COUNT = 128;
 const TAU = Math.PI * 2;
 // Used until the stylesheet's colour for the signal can be read.
-const FALLBACK_INK = "rgb(47, 100, 199)";
+const FALLBACK_INK = "rgb(169, 198, 255)";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -65,13 +65,13 @@ export default function SignalField({ className = "" }) {
         context.beginPath();
         context.moveTo(centerX, centerY);
         context.quadraticCurveTo(controlX, controlY, endX, endY);
-        context.globalAlpha = 0.3 + ((index * 17) % 9) * 0.012;
+        context.globalAlpha = 0.4 + ((index * 17) % 9) * 0.015;
         context.strokeStyle = ink;
-        context.lineWidth = index % 4 === 0 ? 0.9 : 0.65;
+        context.lineWidth = index % 4 === 0 ? 1.1 : 0.8;
         context.stroke();
       }
 
-      context.globalAlpha = 0.9;
+      context.globalAlpha = 0.95;
       context.fillStyle = ink;
       for (let index = 0; index < RAY_COUNT; index += 1) {
         const angle = (index / RAY_COUNT) * TAU - Math.PI / 2;
@@ -79,7 +79,7 @@ export default function SignalField({ className = "" }) {
         const endY = centerY + Math.sin(angle) * radius;
 
         context.beginPath();
-        context.arc(endX, endY, index % 4 === 0 ? 1.7 : 1.35, 0, TAU);
+        context.arc(endX, endY, index % 4 === 0 ? 2 : 1.5, 0, TAU);
         context.fill();
       }
 
