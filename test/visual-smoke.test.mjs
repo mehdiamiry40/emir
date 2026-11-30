@@ -441,6 +441,82 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
   }
 });
 
+test("the signal rests when it is off screen or motion is reduced", async (t) => {
+  const { server, url } = await startServer();
+  t.after(async () => {
+    server.kill();
+    await once(server, "exit").catch(() => {});
+  });
+
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+  });
+  t.after(() => browser.close());
+
+  // Every frame the signal draws starts by clearing its canvas, so count those.
+  const countFrames = () => {
+    window.signalFrames = 0;
+    const clearRect = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      window.signalFrames += 1;
+      return clearRect.apply(this, args);
+    };
+  };
+  async function framesIn(page, milliseconds) {
+    await page.evaluate(() => {
+      window.signalFrames = 0;
+    });
+    await delay(milliseconds);
+    return page.evaluate(() => window.signalFrames);
+  }
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await page.addInitScript(countFrames);
+  await page.goto(url, { waitUntil: "load" });
+  await page.locator('.signalCanvas[data-ready="true"]').waitFor();
+  assert.ok((await framesIn(page, 600)) > 5, "the signal moves while it is on screen");
+
+  // scrolled past the hero there is nothing to watch, so nothing is drawn
+  await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
+  await delay(300);
+  assert.equal(await framesIn(page, 600), 0, "the signal holds still off screen");
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await delay(300);
+  assert.ok((await framesIn(page, 600)) > 5, "the signal resumes when it returns");
+
+  // switching the preference on while the page is open stops it, with a frame left drawn
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await delay(300);
+  assert.equal(await framesIn(page, 600), 0, "the signal stops for reduced motion");
+  assert.equal(
+    await page.evaluate(() => {
+      const canvas = document.querySelector(".signalCanvas");
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      let drawn = 0;
+      for (let index = 3; index < pixels.length; index += 16) if (pixels[index] > 0) drawn += 1;
+      return drawn > 100;
+    }),
+    true,
+    "the still signal is still drawn",
+  );
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await delay(300);
+  assert.ok((await framesIn(page, 600)) > 5, "the signal moves again when motion is allowed");
+
+  // and a visitor who arrives with the preference set never sees it move
+  const still = await browser.newPage({
+    viewport: { width: 1280, height: 720 },
+    reducedMotion: "reduce",
+  });
+  await still.addInitScript(countFrames);
+  await still.goto(url, { waitUntil: "load" });
+  await still.locator('.signalCanvas[data-ready="true"]').waitFor();
+  await delay(300);
+  assert.equal(await framesIn(still, 600), 0, "the signal never starts with reduced motion");
+});
+
 // Runs in a blank page. Looks for a straight edge in a screenshot of the bare
 // backdrop: a line whose step in level is not explained by the steps around it.
 // Lines are compared in pairs, which cancels the browser's own gradient dither.

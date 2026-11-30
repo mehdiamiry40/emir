@@ -33,9 +33,10 @@ page's emblem. The page scrolls down; it must never scroll sideways.
   contrast, get solid panes from the fallback blocks at the end of that file.
   A pane inside a pane cannot blur the page (its parent is its backdrop), so
   controls inside a pane use plain translucent fills.
-- Nothing moves on its own except the signal. The light sweep on a service
-  card answers the pointer, and reduced motion switches it, smooth scrolling,
-  and the signal's animation off.
+- Nothing moves on its own except the signal, and it rests whenever it is
+  scrolled out of view. The light sweep on a service card answers the pointer.
+  Reduced motion switches the sweep, smooth scrolling, and the signal's
+  animation off, at load or while the page is open.
 - Text must meet WCAG AA against what is really painted behind it. axe cannot
   see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
   screenshots at every scroll position, as glass, with reduced transparency,

@@ -258,16 +258,32 @@ test("text keeps WCAG AA contrast over the orbs and through the glass", async (t
   const context = await browser.newContext();
   const page = await context.newPage();
   const reader = await context.newPage();
+  // prefers-reduced-transparency has no Playwright switch, so media features
+  // are set over the DevTools protocol.
   const transparency = await context.newCDPSession(page);
 
   const failures = [];
   let measured = 0;
   let lowest = { ratio: Infinity, label: "" };
 
+  // A capture can stall on a busy machine. That says nothing about contrast,
+  // so a stalled capture is taken once more before it counts as a failure.
+  async function capture(label) {
+    try {
+      return await page.screenshot({ timeout: 15000 });
+    } catch {
+      try {
+        return await page.screenshot({ timeout: 30000 });
+      } catch (error) {
+        throw new Error(`${label}: ${error.message}`, { cause: error });
+      }
+    }
+  }
+
   async function measure(label) {
     const runs = await page.evaluate(collectTextRuns);
     const style = await page.addStyleTag({ content: HIDE_TEXT });
-    const png = (await page.screenshot()).toString("base64");
+    const png = (await capture(label)).toString("base64");
     await style.evaluate((node) => node.remove());
     const ratios = await reader.evaluate(lowestContrast, { png, runs });
     runs.forEach((run, index) => {
@@ -296,6 +312,8 @@ test("text keeps WCAG AA contrast over the orbs and through the glass", async (t
             name: "prefers-reduced-transparency",
             value: mode === "reduced transparency" ? "reduce" : "no-preference",
           },
+          // The signal holds still, so every capture is of a page at rest.
+          { name: "prefers-reduced-motion", value: "reduce" },
         ],
       });
       const open = async (path) => {

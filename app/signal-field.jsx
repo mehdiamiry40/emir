@@ -27,6 +27,8 @@ export default function SignalField({ className = "" }) {
     let ink = FALLBACK_INK;
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
     let animationFrame = 0;
+    // Whether any of the canvas is in the viewport.
+    let onScreen = true;
 
     const draw = (time = 0) => {
       const { width, height, dpr } = metrics;
@@ -91,6 +93,13 @@ export default function SignalField({ className = "" }) {
     };
 
     const animate = (/** @type {number} */ time) => {
+      // The loop checks the preference itself. Its "change" event cannot be
+      // relied on here: reading .matches (as draw does, every frame) before the
+      // browser reports the change swallows the event.
+      if (motionQuery.matches) {
+        restartAnimation();
+        return;
+      }
       draw(time);
       animationFrame = window.requestAnimationFrame(animate);
     };
@@ -139,6 +148,9 @@ export default function SignalField({ className = "" }) {
         draw(document.hidden ? 0 : performance.now());
         return;
       }
+      // Scrolled out of view there is nothing to watch: hold the last frame
+      // until the canvas comes back.
+      if (!onScreen) return;
       animationFrame = window.requestAnimationFrame(animate);
     };
 
@@ -148,6 +160,13 @@ export default function SignalField({ className = "" }) {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
+    const viewObserver = new IntersectionObserver((entries) => {
+      const visible = entries[entries.length - 1].isIntersecting;
+      if (visible === onScreen) return;
+      onScreen = visible;
+      restartAnimation();
+    });
+    viewObserver.observe(canvas);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("blur", resetPointer);
     document.addEventListener("visibilitychange", handleVisibility);
@@ -158,6 +177,7 @@ export default function SignalField({ className = "" }) {
     return () => {
       window.cancelAnimationFrame(animationFrame);
       resizeObserver.disconnect();
+      viewObserver.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("blur", resetPointer);
       document.removeEventListener("visibilitychange", handleVisibility);

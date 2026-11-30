@@ -645,7 +645,6 @@ textarea {
   height: 100%;
   display: block;
   border-radius: 50%;
-  filter: drop-shadow(0 0 4px rgb(var(--electric) / 0.9));
 }
 
 .signalStage .eagleWrap,
