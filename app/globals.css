@@ -1,19 +1,137 @@
+/*
+ * EMIR — a plain dark blue field, orange accents, and liquid glass.
+ *
+ * Palette: one navy and one orange, each with its darker step. Every colour on
+ * the page is one of those four, white (pure, or with a little of the navy in
+ * it for quieter type), or the black of a shadow. The one exception is
+ * --danger, the colour of an error message.
+ *
+ * Field: the page is the darker navy, flat, from its first row to its last.
+ * Nothing is painted on it: no gradient, no glow, no picture. Whatever is not
+ * a pane, a control or type is that one colour.
+ *
+ * Orange is the accent and nothing else: the calls to action, the focus ring,
+ * the step numbers and their track, the far corner of a pane's rim.
+ *
+ * Glass: every pane reads its fill, rim, sheen and blur from the --glass-*
+ * properties, so the solid fallbacks at the end of this file change them once.
+ *
+ * Layout: sections span the page and pad themselves in to one shared column
+ * (--edge-left / --edge-right), so the header, the cards and the panels share
+ * their outer edges.
+ */
+
 :root {
   color-scheme: dark;
-  --canvas: #2f64c7;
-  --canvas-deep: #123d8f;
-  --canvas-panel: #17499f;
-  --ink: #fafaf7;
-  --ink-muted: #edf4ff;
-  --navy: #0d347d;
-  --hairline: rgba(255, 255, 255, 0.3);
-  --hairline-soft: rgba(255, 255, 255, 0.14);
-  --focus: #ffffff;
+
+  /* The palette, as channels so each use sets its own alpha. These match
+     BRAND_NAVY, BRAND_NAVY_DEEP, BRAND_COLOR and BRAND_COLOR_DEEP in
+     app/site.js; a test checks that they do. */
+  --navy: 30 37 164; /* #1e25a4 */
+  --navy-deep: 23 29 132; /* #171d84 */
+  --orange: 225 102 51; /* #e16633 */
+  --orange-deep: 193 74 34; /* #c14a22 */
+
+  /* The field: the darker navy, flat. It matches THEME_COLOR in app/site.js. */
+  --field: rgb(var(--navy-deep));
+
+  /* Type. Both pass WCAG AA on the field and on every pane. --ink-muted is
+     white with a sixth of the navy in it. */
+  --ink: #ffffff;
+  --ink-muted: #d9daf0;
+  /* Placeholder type: white with three tenths of the navy in it. */
+  --ink-placeholder: #bcbee4;
+  /* Type on a lit surface. White on --orange misses AA, and dark type on it
+     fails wherever a shadow falls across it (the sticky bar's does), so a
+     surface that carries type is --orange-deep and its type is white: AA as it
+     stands, and more under a shadow. */
+  --ink-on-lit: #ffffff;
+  --danger: #ffb8be;
+
+  --hairline: rgb(255 255 255 / 0.16);
+  --control-edge: rgb(255 255 255 / 0.46);
+  --focus: rgb(var(--orange));
+  --focus-offset: 3px;
+
+  /* A pane is the field seen through glass: blurred, lifted in saturation, and
+     tinted so that it settles at about the navy, one step lighter than the
+     field it lies on. */
+  --glass-fill: rgb(var(--navy-deep) / 0.42);
+  --glass-fill-strong: rgb(var(--navy-deep) / 0.5);
+  /* The sticky bar passes over everything, the white headline and the orange
+     call to action included, so it carries the most body. */
+  --glass-fill-bar: rgb(var(--navy-deep) / 0.62);
+  --glass-fill-inner: rgb(255 255 255 / 0.07);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-filter: blur(30px) saturate(160%) brightness(1.08);
+  /* Light pooled in the upper-left corner, a fainter bounce in the lower
+     right, and a thin even wash, so a pane reads as glass with nothing but the
+     plain field behind it. */
+  --glass-sheen:
+    radial-gradient(
+      130% 110% at 0% 0%,
+      rgb(255 255 255 / 0.2) 0%,
+      rgb(255 255 255 / 0.07) 32%,
+      rgb(255 255 255 / 0) 60%
+    ),
+    radial-gradient(
+      90% 80% at 100% 100%,
+      rgb(255 255 255 / 0.08) 0%,
+      rgb(255 255 255 / 0) 62%
+    ),
+    linear-gradient(rgb(255 255 255 / 0.04) 0 0);
+  /* The rim: white where the light lands, top and left, and the orange coming
+     back along the opposite corner. */
+  --glass-rim: linear-gradient(
+    138deg,
+    rgb(255 255 255 / 0.82) 0%,
+    rgb(255 255 255 / 0.34) 16%,
+    rgb(255 255 255 / 0.1) 42%,
+    rgb(var(--orange) / 0.14) 64%,
+    rgb(var(--orange) / 1) 100%
+  );
+  /* A specular line on the top edge, light spilling in under it, and a little
+     pooling inside the bottom edge. */
+  --glass-light:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 20px 30px -22px rgb(255 255 255 / 0.28),
+    inset 0 -16px 28px -20px rgb(255 255 255 / 0.16);
+  --glass-shadow:
+    0 34px 70px -34px rgb(0 0 0 / 0.62),
+    0 14px 28px -18px rgb(0 0 0 / 0.46);
+  /* A well cut into a pane shows the field again. */
+  --control-fill: rgb(var(--navy-deep) / 0.74);
+  --scrim: rgb(var(--navy-deep) / 0.74);
+  --scrim-filter: blur(10px);
+
+  /* The lit surfaces (the call to action, the step numbers, the primary
+     buttons): the orange's darker step, flat, so the white type on it keeps one
+     contrast from edge to edge, with a rim of the orange itself. Under the
+     pointer the face darkens a little. */
+  --lit: rgb(var(--orange-deep));
+  --lit-hover: linear-gradient(rgb(0 0 0 / 0.16) 0 0) rgb(var(--orange-deep));
+  --lit-light: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1.5px rgb(var(--orange));
+
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --container: 75rem;
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-right: env(safe-area-inset-right, 0px);
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   --inset-left: env(safe-area-inset-left, 0px);
-  background: var(--canvas);
+  --edge-left: max(var(--gutter), var(--inset-left), calc(50% - var(--container) / 2));
+  --edge-right: max(var(--gutter), var(--inset-right), calc(50% - var(--container) / 2));
+
+  --header-top: max(12px, var(--inset-top));
+  --header-h: 60px;
+  --header-space: calc(var(--header-top) + var(--header-h));
+
+  --radius-panel: 32px;
+  --radius-control: 16px;
+  --small: 0.875rem;
+  --display: clamp(3.5rem, 7vw, 6rem);
+
+  background: var(--field);
   color: var(--ink);
   font-family:
     var(--font-display),
@@ -22,24 +140,21 @@
     ui-sans-serif,
     system-ui,
     sans-serif;
+  font-optical-sizing: auto;
+  scroll-padding-top: calc(var(--header-space) + 20px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
 body {
-  width: 100%;
-  height: 100%;
   margin: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-body {
-  background: var(--canvas);
+  background: var(--field);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
 }
@@ -50,468 +165,591 @@ textarea {
   font: inherit;
 }
 
+/* White on --orange misses AA, so a selection takes the darker step. */
 ::selection {
-  background: var(--ink);
-  color: var(--canvas-deep);
+  background: rgb(var(--orange-deep));
+  color: #ffffff;
 }
 
-.home {
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* The ring is seated in a track of the field colour, two pixels wider than the
+   ring on either side, so it shows on glass and beside an orange button as
+   clearly as on the bare field. A control with a shadow of its own names it in
+   --own-shadow and keeps it. (:root is here for its weight: this has to beat a
+   control's own box-shadow.) */
+:root :focus-visible {
+  box-shadow:
+    var(--own-shadow, 0 0 0 0 transparent),
+    0 0 0 calc(var(--focus-offset) + 4px) var(--field);
+}
+
+/* ---------- Field ---------- */
+
+/* One flat colour. No layer, gradient or glow is painted on it. */
+.page,
+.notesPage {
   position: relative;
-  width: 100vw;
-  min-height: 100svh;
-  height: 100dvh;
+  isolation: isolate;
+  background: var(--field);
+}
+
+/* ---------- Glass ---------- */
+
+.siteHeader,
+.service,
+.processStrip,
+.contactPanel,
+.signinPanel,
+.notesHeader,
+.notesWorkspace,
+.passkeyDialog {
+  isolation: isolate;
+  background-color: var(--glass-fill);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-light), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+.service,
+.processStrip,
+.contactPanel,
+.signinPanel,
+.notesHeader,
+.notesWorkspace {
+  position: relative;
+}
+
+/* The luminous rim: a gradient shown only in a one-pixel ring. Browsers that
+   cannot cut the ring keep the plain edge in --glass-light. */
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .siteHeader::before,
+  .service::before,
+  .processStrip::before,
+  .contactPanel::before,
+  .signinPanel::before,
+  .notesHeader::before,
+  .notesWorkspace::before,
+  .passkeyDialog::before {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    content: "";
+    pointer-events: none;
+  }
+}
+
+/* ---------- Page frame ---------- */
+
+.page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: max(24px, var(--inset-top)) max(32px, var(--inset-right))
-    max(24px, var(--inset-bottom)) max(32px, var(--inset-left));
-  background: var(--canvas);
-  isolation: isolate;
+  padding-top: var(--header-top);
 }
 
-.topRow {
+/* The floating bar leaves a strip of page above it. Whatever scrolls into that
+   strip goes behind a band of the field instead of peeking over the bar. The
+   band is opaque, so over the bare field it is the field's colour exactly. */
+.scrollEdge {
+  position: sticky;
+  top: var(--header-top);
+  z-index: 19;
+  height: 0;
+  flex: none;
+}
+
+.scrollEdge::before {
   position: absolute;
-  top: max(18px, var(--inset-top));
-  right: max(32px, var(--inset-right));
-  left: max(32px, var(--inset-left));
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  top: calc(var(--header-top) * -1);
+  right: 0;
+  left: 0;
+  height: var(--header-top);
+  background: var(--field);
+  content: "";
+  pointer-events: none;
+}
+
+.siteHeader {
+  position: sticky;
+  top: var(--header-top);
+  z-index: 20;
+  min-height: var(--header-h);
+  display: flex;
+  flex: none;
   align-items: center;
-  gap: 24px;
-  min-height: 44px;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 var(--edge-right) 0 var(--edge-left);
+  padding: 0 10px 0 22px;
+  border-radius: 999px;
+  background-color: var(--glass-fill-bar);
 }
 
 .wordmark {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 10px;
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1;
-  text-transform: uppercase;
-  user-select: none;
-}
-
-.wordmarkMark {
-  width: 27px;
-  height: 20px;
-  display: grid;
-  grid-template-columns: repeat(7, 3px);
-  grid-template-rows: repeat(5, 3px);
-  gap: 1px;
-  align-content: center;
-}
-
-.wordmarkMark i {
-  width: 3px;
-  height: 3px;
-  display: block;
-  background: currentColor;
-}
-
-.siteStatus {
-  grid-column: 2;
-  display: inline-flex;
-  align-items: center;
   min-height: 44px;
-  padding: 3px;
-  border: 1px solid rgba(7, 37, 101, 0.28);
-  border-radius: 4px;
-  background: rgba(13, 52, 125, 0.88);
-  box-shadow: 0 8px 24px rgba(9, 37, 98, 0.16);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.siteStatus > * {
-  min-width: 92px;
-  height: 36px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 15px;
-  white-space: nowrap;
-}
-
-.siteStatusActive {
-  border-radius: 2px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-}
-
-.signalStage {
-  position: absolute;
-  top: 49%;
-  left: 50%;
-  z-index: 1;
-  width: min(61vmin, 560px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-}
-
-.signalField {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.signalCanvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: 50%;
-}
-
-.signalStage .eagleWrap {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 3;
-  width: 64%;
-  transform: translate(-50%, -50%);
-}
-
-.eagleWrap {
-  align-self: center;
-  min-height: 44px;
-  aspect-ratio: 237 / 57;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.eagleWrap::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: var(--ink);
-  filter: none;
-  content: "";
-  mask: url("/eagle-icon.svg") center / contain no-repeat;
-  -webkit-mask: url("/eagle-icon.svg") center / contain no-repeat;
-}
-
-.eagleWrap:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 7px;
-}
-
-.eagle {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  object-position: center;
-  opacity: 0;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.hero {
-  position: absolute;
-  bottom: max(64px, calc(44px + var(--inset-bottom)));
-  left: max(32px, var(--inset-left));
-  z-index: 3;
-  width: min(670px, 58vw);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-}
-
-.heroQuote {
-  margin: 0;
+  border-radius: 8px;
   color: var(--ink);
-  font-size: 70px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 0.96;
-  text-wrap: balance;
-}
-
-.heroQuote span {
-  display: block;
-}
-
-.signinCta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 160px;
-  height: 44px;
-  padding: 3px 3px 3px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   line-height: 1;
   text-decoration: none;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
 }
 
-.signinCta::after {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  margin-left: 18px;
-  border-radius: 2px;
-  background: var(--canvas-deep);
-  color: var(--ink);
-  content: "↗";
-  font-size: 18px;
-  line-height: 1;
-}
-
-.signinCta:hover {
-  box-shadow: 0 12px 30px rgba(13, 52, 132, 0.26);
-  transform: translateY(-2px);
-}
-
-.signinCta:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.topSignin {
-  grid-column: 3;
-  justify-self: end;
-}
-
-.heroSignin {
-  min-width: 220px;
-}
-
-.bottomRow {
-  position: absolute;
-  right: max(32px, var(--inset-right));
-  bottom: max(20px, var(--inset-bottom));
-  left: max(32px, var(--inset-left));
-  z-index: 4;
+.siteNav {
   display: flex;
   align-items: center;
-  gap: 20px;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  user-select: none;
+  gap: 2px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
+.navLink,
+.notesHomeLink,
+.adminPasskeys,
+.adminSignout {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 15px;
   border: 0;
-  clip-path: inset(50%);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
   white-space: nowrap;
 }
 
+.navLink:hover,
+.notesHomeLink:hover,
+.adminPasskeys:hover:not(:disabled),
+.adminSignout:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* Sign in is the one control in the bar, so it gets a pane of its own. */
+.navAction,
+.loginButton,
+.adminSignout {
+  --own-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  margin-left: 8px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: var(--own-shadow);
+  font-weight: 600;
+}
+
+.navAction:hover,
+.loginButton:hover,
+.adminSignout:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.home {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.band {
+  position: relative;
+  padding: clamp(3.25rem, 7.5vw, 6.5rem) var(--edge-right) 0 var(--edge-left);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 1.3rem + 2.7vw, 3.25rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.band > .sectionTitle {
+  margin-bottom: clamp(1.25rem, 2.6vw, 2.25rem);
+}
+
+.siteFooter {
+  position: relative;
+  padding: clamp(2.75rem, 6vw, 4.5rem) var(--edge-right)
+    max(1.75rem, var(--inset-bottom)) var(--edge-left);
+  color: var(--ink-muted);
+  font-size: var(--small);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.5rem, 6vh, 4.5rem) var(--edge-right) clamp(2rem, 8vh, 6rem)
+    var(--edge-left);
+  text-align: center;
+}
+
+.pageHome .hero {
+  /* The headline, the consultant line and the call to action hold the first
+     screen. On a tall one the hero stops short, so the services show below it
+     instead of a screen of bare field. */
+  min-height: min(calc(100vh - var(--header-space)), 38rem);
+  min-height: min(calc(100svh - var(--header-space)), 38rem);
+}
+
+.heroTitle,
 .notFoundCode {
   margin: 0;
   color: var(--ink);
-  font-size: 144px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 0.9;
+  font-size: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
 }
 
+/* Where two lines fit, the measure holds "Websites, search and ads" and not a
+   word more, so the line breaks where the sentence does. (Balancing would
+   break a word earlier.) */
+@media (min-width: 48em), (min-width: 40.01em) and (max-height: 30em) {
+  .heroTitle {
+    max-width: 11.6em;
+    text-wrap: wrap;
+  }
+}
+
+.heroLine,
 .notFoundText {
-  margin: 18px 0 30px;
+  margin: clamp(1rem, 2.6vh, 1.75rem) 0 0;
+  color: var(--ink);
+  font-size: clamp(1.0625rem, 0.92rem + 0.66vw, 1.5rem);
+  font-weight: 450;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+.cta {
+  min-height: 54px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 1.6em 0 1.75em;
+  border-radius: 999px;
+  --own-shadow: var(--lit-light), 0 12px 24px -12px rgb(0 0 0 / 0.7);
+  background: var(--lit);
+  box-shadow: var(--own-shadow);
+  color: var(--ink-on-lit);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.hero .cta {
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.cta:hover {
+  background: var(--lit-hover);
+}
+
+.chevron {
+  width: 0.42em;
+  height: 0.63em;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* ---------- Services ---------- */
+
+.servicesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.875rem, 1.5vw, 1.375rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service {
+  min-height: clamp(18rem, 27vw, 22rem);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 2.3vw, 2.125rem);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+/* A streak of light that crosses the card while the pointer is on it. */
+.service::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+      112deg,
+      rgb(255 255 255 / 0) 36%,
+      rgb(255 255 255 / 0.2) 48%,
+      rgb(255 255 255 / 0.05) 54%,
+      rgb(255 255 255 / 0) 64%
+    )
+    no-repeat 160% 0 / 260% 100%;
+  content: "";
+  pointer-events: none;
+}
+
+/* A small lens of the same glass, holding the icon. */
+.serviceIcon {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-bottom: auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      90% 90% at 28% 18%,
+      rgb(255 255 255 / 0.34) 0%,
+      rgb(255 255 255 / 0.08) 52%,
+      rgb(255 255 255 / 0.04) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 14px 28px -14px rgb(0 0 0 / 0.55);
+  color: var(--ink);
+}
+
+.serviceGlyph {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+
+.serviceName,
+.stepName {
+  margin: 1.75rem 0 0;
+  color: var(--ink);
+  font-size: clamp(1.375rem, 1.14rem + 0.9vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+}
+
+.serviceBlurb,
+.stepBlurb {
+  margin: 0.625rem 0 0;
   color: var(--ink-muted);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---------- How I work ---------- */
+
+.processStrip {
+  --step-pad: clamp(1.5rem, 2.3vw, 2.125rem);
+  --index: 2.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-panel);
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  padding: var(--step-pad);
+}
+
+.stepIndex {
+  width: var(--index);
+  height: var(--index);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lit);
+  box-shadow:
+    var(--lit-light),
+    0 0 0 5px rgb(255 255 255 / 0.12);
+  color: var(--ink-on-lit);
+  font-size: 1.0625rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
-.homeLink {
-  min-height: 44px;
-  display: inline-flex;
+/* The track from one step to the next. */
+.step:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--step-pad) + var(--index) / 2);
+  right: calc(0.875rem - var(--step-pad));
+  left: calc(var(--step-pad) + var(--index) + 0.875rem);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--orange) / 0.95) 0%,
+    rgb(var(--orange) / 0.22) 100%
+  );
+  content: "";
+}
+
+.stepName {
+  margin-top: 1.5rem;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+}
+
+/* ---------- Contact ---------- */
+
+.contactPanel {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  padding: 0 16px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
+  gap: clamp(1.375rem, 2.6vw, 2.25rem);
+  padding: clamp(2.5rem, 7vw, 5.5rem) clamp(1.25rem, 5vw, 4rem);
+  border-radius: clamp(var(--radius-panel), 4vw, 3rem);
+  text-align: center;
 }
 
-.homeLink:hover {
-  transform: translateY(-1px);
+.contactTitle {
+  max-width: 15em;
+  font-size: clamp(1.875rem, 1.2rem + 2.9vw, 3.5rem);
+  text-wrap: balance;
 }
 
-.homeLink:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
+/* A visible slot, not a contact method. See CONTACT in app/site.js. */
+.contactPlaceholder {
+  margin: 0;
+  padding: 0.85rem 1.5rem;
+  border: 1.5px dashed rgb(var(--orange));
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
-.loginButton {
-  position: fixed;
-  top: max(18px, var(--inset-top));
-  left: max(32px, var(--inset-left));
-  z-index: 10;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.loginButton::before {
-  margin-right: 8px;
-  content: "←";
-}
-
-.loginButton:hover {
-  box-shadow: 0 12px 30px rgba(13, 52, 132, 0.26);
-  transform: translateY(-1px);
-}
-
-.loginButton:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
+/* ---------- Sign in ---------- */
 
 .signinHome {
-  padding: 24px;
-}
-
-.signinStage {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(78vmin, 720px);
-  aspect-ratio: 1;
-  opacity: 0.48;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: minmax(0, 26rem);
+  place-content: center;
+  padding: 1.5rem var(--edge-right) max(1.5rem, var(--inset-bottom)) var(--edge-left);
 }
 
 .signinPanel {
-  position: relative;
-  z-index: 2;
-  width: min(92vw, 410px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(18, 61, 143, 0.98);
-  box-shadow: 0 28px 80px rgba(9, 39, 103, 0.34);
-}
-
-.signinMark {
-  width: min(190px, 54vw);
-  height: 48px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 26px;
-}
-
-.signinMark img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: brightness(0) invert(1);
-}
-
-.signinEyebrow {
-  margin: 0 0 7px;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-transform: uppercase;
+  padding: 2rem 1.75rem 1.75rem;
+  border-radius: var(--radius-panel);
+  background-color: var(--glass-fill-strong);
 }
 
 .signinTitle {
-  margin: 0 0 26px;
+  margin: 0 0 1.5rem;
   color: var(--ink);
-  font-size: 40px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1;
+  font-size: 2.125rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .signinForm {
   display: grid;
-  gap: 14px;
+  gap: 1rem;
 }
 
 .signinField {
   display: grid;
-  gap: 8px;
-  color: var(--ink-muted);
-  font-size: 13px;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-size: var(--small);
   font-weight: 600;
+  line-height: 1.2;
 }
 
 .signinField input {
   width: 100%;
-  height: 48px;
-  padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 2px;
-  outline: none;
-  background: #0d347d;
+  height: 50px;
+  padding: 0 1rem;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  --own-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
+  background: var(--control-fill);
+  box-shadow: var(--own-shadow);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 500;
   transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .signinField input::placeholder {
-  color: #cbdcff;
+  color: var(--ink-placeholder);
+  opacity: 1;
 }
 
 .signinField input:focus {
-  border-color: var(--ink);
-  background: #0a2c6d;
+  --focus-offset: 1px;
+  border-color: #ffffff;
+  outline: 2px solid var(--focus);
+  outline-offset: var(--focus-offset);
+  background: rgb(var(--navy-deep));
+}
+
+.signinField input:disabled {
+  opacity: 0.6;
 }
 
 .signinField input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #0d347d inset;
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--navy-deep)) inset;
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
@@ -522,64 +760,95 @@ textarea {
 }
 
 .signinInputWrap input {
-  padding-right: 68px;
+  padding-right: 72px;
 }
 
 .signinReveal {
   position: absolute;
   top: 50%;
   right: 6px;
-  min-width: 52px;
-  height: 34px;
-  padding: 0 8px;
+  min-width: 56px;
+  height: 38px;
+  padding: 0 10px;
   border: 0;
+  border-radius: 12px;
   background: transparent;
   color: var(--ink-muted);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--small);
+  font-weight: 600;
   transform: translateY(-50%);
 }
 
 .signinReveal:hover {
+  background: rgb(255 255 255 / 0.1);
   color: var(--ink);
 }
 
 .signinReveal:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  --focus-offset: 0px;
+}
+
+.signinSubmit,
+.signinPasskey,
+.notesSave,
+.passkeyAdd,
+.passkeyRemove,
+.notesAttachButton {
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 650;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.signinSubmit,
+.notesSave,
+.passkeyAdd {
+  --own-shadow: var(--lit-light), 0 8px 18px -10px rgb(0 0 0 / 0.7);
+  border: 0;
+  background: var(--lit);
+  box-shadow: var(--own-shadow);
+  color: var(--ink-on-lit);
+}
+
+.signinSubmit:hover:not(:disabled),
+.notesSave:hover:not(:disabled),
+.passkeyAdd:hover:not(:disabled) {
+  background: var(--lit-hover);
+}
+
+.signinPasskey,
+.passkeyRemove,
+.notesAttachButton {
+  border: 1px solid var(--control-edge);
+  background: var(--glass-fill-inner);
+  color: var(--ink);
+}
+
+.signinPasskey:hover:not(:disabled),
+.passkeyRemove:hover:not(:disabled),
+.notesAttachButton:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.signinSubmit,
+.signinPasskey {
+  width: 100%;
+  height: 50px;
+  font-size: 1rem;
 }
 
 .signinSubmit {
-  width: 100%;
-  height: 48px;
   margin-top: 4px;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
 }
 
-.signinSubmit:hover:not(:disabled) {
-  box-shadow: 0 12px 30px rgba(4, 24, 71, 0.34);
-  transform: translateY(-1px);
-}
-
-.signinSubmit:disabled {
+.signinSubmit:disabled,
+.signinPasskey:disabled {
   opacity: 0.55;
   cursor: default;
-}
-
-.signinSubmit:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
 }
 
 .signinDivider {
@@ -588,151 +857,95 @@ textarea {
   align-items: center;
   gap: 12px;
   color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--small);
+  font-weight: 500;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .signinDivider::before,
 .signinDivider::after {
   height: 1px;
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--hairline);
   content: "";
-}
-
-.signinPasskey {
-  width: 100%;
-  height: 48px;
-  border: 1px solid rgba(255, 255, 255, 0.54);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.signinPasskey:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.signinPasskey:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.signinPasskey:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
 }
 
 .signinStatus {
   margin: 2px 0 0;
-  color: var(--ink-muted);
-  font-size: 13px;
+  color: var(--danger);
+  font-size: var(--small);
   font-weight: 600;
   line-height: 1.4;
 }
 
+/* ---------- Notes (private) ---------- */
+
 .notesPage {
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
   min-height: 100svh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  padding: max(20px, var(--inset-top)) max(24px, var(--inset-right))
-    max(24px, var(--inset-bottom)) max(24px, var(--inset-left));
-  background: var(--canvas);
+  padding: max(12px, var(--inset-top)) max(16px, var(--inset-right))
+    max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
 }
 
 .notesHeader {
   width: min(100%, 1180px);
-  min-height: 56px;
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   margin: 0 auto;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 0 10px 0 22px;
+  border-radius: 999px;
+  background-color: var(--glass-fill-strong);
 }
 
 .notesIdentity {
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
 }
 
 .notesEyebrow {
-  color: var(--ink-muted);
-  font-size: 11px;
+  color: var(--ink);
+  font-size: 1.0625rem;
   font-weight: 800;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 .notesTitle {
   margin: 0;
-  color: var(--ink);
-  font-size: 30px;
+  color: var(--ink-muted);
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1;
+}
+
+.notesPage > .notesTitle,
+.notesPage > .notesStatus {
+  padding: 16px 22px 0;
 }
 
 .notesActions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
 }
 
 .notesActions form {
   margin: 0;
-}
-
-.notesHomeLink,
-.adminPasskeys,
-.adminSignout {
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.46);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.notesHomeLink:hover,
-.adminPasskeys:hover:not(:disabled),
-.adminSignout:hover {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.notesHomeLink:focus-visible,
-.adminPasskeys:focus-visible,
-.adminSignout:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  display: flex;
 }
 
 .adminPasskeys:disabled {
-  opacity: 0.48;
+  color: var(--ink-muted);
   cursor: default;
+  opacity: 0.6;
 }
 
 .passkeyDialog {
@@ -741,17 +954,27 @@ textarea {
   max-height: calc(100dvh - 32px);
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 4px;
+  border: 0;
+  border-radius: var(--radius-panel);
   outline: none;
-  background: var(--canvas-panel);
+  background-color: rgb(var(--navy) / 0.86);
   color: var(--ink);
-  box-shadow: 0 32px 100px rgba(4, 22, 65, 0.5);
+}
+
+/* The dialog and the notes editor take focus without a ring (the workspace
+   shows it for the editor), so neither takes the ring's seat. */
+:root .passkeyDialog:focus-visible {
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+
+:root .notesEditor:focus-visible {
+  box-shadow: none;
 }
 
 .passkeyDialog::backdrop {
-  background: rgba(4, 20, 58, 0.62);
-  backdrop-filter: blur(5px);
+  background: var(--scrim);
+  -webkit-backdrop-filter: var(--scrim-filter);
+  backdrop-filter: var(--scrim-filter);
 }
 
 .passkeyPanel {
@@ -762,12 +985,12 @@ textarea {
 }
 
 .passkeyHeader {
-  min-height: 82px;
+  min-height: 78px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 18px 20px;
+  padding: 16px 16px 16px 24px;
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -775,16 +998,16 @@ textarea {
   display: block;
   margin-bottom: 5px;
   color: var(--ink-muted);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-size: var(--small);
+  font-weight: 500;
 }
 
 .passkeyHeader h2 {
   margin: 0;
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .passkeyClose {
@@ -794,46 +1017,40 @@ textarea {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 3px;
-  background: transparent;
+  border: 1px solid var(--control-edge);
+  border-radius: 50%;
+  background: var(--glass-fill-inner);
   color: var(--ink);
   cursor: pointer;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 300;
   line-height: 1;
 }
 
 .passkeyClose:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: #ffffff;
+  background: rgb(255 255 255 / 0.16);
 }
 
-.passkeyClose:disabled {
-  opacity: 0.48;
-}
-
-.passkeyClose:focus-visible,
-.passkeyRemove:focus-visible,
-.passkeyAdd:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+.passkeyClose:disabled,
+.passkeyRemove:disabled {
+  opacity: 0.5;
 }
 
 .passkeyList {
   min-height: 104px;
   max-height: min(48dvh, 360px);
   overflow-y: auto;
-  padding: 0 20px;
+  padding: 0 24px;
 }
 
 .passkeyItem {
-  min-height: 78px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  border-bottom: 1px solid var(--hairline-soft);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .passkeyDetails {
@@ -845,37 +1062,23 @@ textarea {
 .passkeyDetails strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 1rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .passkeyDetails span {
   color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 550;
+  font-size: var(--small);
+  font-weight: 500;
 }
 
 .passkeyRemove {
   height: 36px;
   flex: 0 0 auto;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.passkeyRemove:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.passkeyRemove:disabled {
-  opacity: 0.48;
+  padding: 0 14px;
+  font-size: var(--small);
 }
 
 .passkeyEmpty {
@@ -884,8 +1087,8 @@ textarea {
   place-items: center;
   margin: 0;
   color: var(--ink-muted);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--small);
+  font-weight: 500;
 }
 
 .passkeyFooter {
@@ -894,7 +1097,7 @@ textarea {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
-  padding: 14px 20px;
+  padding: 14px 16px 14px 24px;
   border-top: 1px solid var(--hairline);
 }
 
@@ -903,8 +1106,8 @@ textarea {
   margin: 0;
   overflow: hidden;
   color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--small);
+  font-weight: 500;
   line-height: 1.35;
   text-overflow: ellipsis;
 }
@@ -912,19 +1115,8 @@ textarea {
 .passkeyAdd {
   min-width: 122px;
   height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--canvas-deep);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.passkeyAdd:hover:not(:disabled) {
-  box-shadow: 0 10px 24px rgba(4, 24, 71, 0.3);
-  transform: translateY(-1px);
+  padding: 0 16px;
+  font-size: var(--small);
 }
 
 .passkeyAdd:disabled {
@@ -938,27 +1130,28 @@ textarea {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto 60px;
   overflow: hidden;
-  margin: 18px auto 0;
-  border: 1px solid rgba(8, 38, 97, 0.34);
-  border-radius: 4px;
-  background: #f8fafc;
-  box-shadow: 0 24px 60px rgba(9, 39, 103, 0.24);
+  margin: 12px auto 0;
+  border-radius: var(--radius-panel);
+  background-color: var(--glass-fill-strong);
 }
 
 .notesWorkspace:focus-within {
-  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    var(--glass-light),
+    var(--glass-shadow),
+    0 0 0 1px var(--focus);
 }
 
 .notesEditor {
   width: 100%;
   min-height: 0;
-  padding: 34px 38px;
+  padding: 30px 34px;
   border: 0;
   outline: none;
   resize: none;
-  background: #f8fafc;
-  color: #112b5b;
-  caret-color: #123d8f;
+  background: transparent;
+  color: var(--ink);
+  caret-color: rgb(var(--orange));
   font-size: 18px;
   font-weight: 450;
   line-height: 1.7;
@@ -967,11 +1160,12 @@ textarea {
 }
 
 .notesEditor::placeholder {
-  color: #7787a5;
+  color: var(--ink-placeholder);
+  opacity: 1;
 }
 
 .notesEditor:disabled {
-  color: #687894;
+  color: var(--ink-muted);
   cursor: not-allowed;
 }
 
@@ -981,13 +1175,13 @@ textarea {
   flex-direction: column;
   gap: 10px;
   padding: 12px 20px;
-  border-top: 1px solid #d8e0ec;
-  background: #f2f6fa;
+  border-top: 1px solid var(--hairline);
+  background: var(--glass-fill-inner);
 }
 
 .notesAttachmentsDropping {
-  background: #e4edfa;
-  box-shadow: inset 0 0 0 2px var(--canvas-deep);
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 
 .notesAttachmentList {
@@ -1007,9 +1201,9 @@ textarea {
   align-items: center;
   gap: 4px;
   padding: 6px 6px 6px 8px;
-  border: 1px solid #d3dcea;
-  border-radius: 3px;
-  background: #ffffff;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: rgb(var(--navy-deep) / 0.6);
 }
 
 .notesAttachmentOpen {
@@ -1017,7 +1211,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #16305f;
+  border-radius: 8px;
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -1026,8 +1221,7 @@ textarea {
 }
 
 .notesAttachmentOpen:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
+  --focus-offset: 2px;
 }
 
 .notesAttachmentThumb,
@@ -1035,11 +1229,11 @@ textarea {
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 .notesAttachmentThumb {
-  background: #e6edf6;
+  background: rgb(var(--navy-deep));
   object-fit: cover;
 }
 
@@ -1047,10 +1241,10 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--canvas-deep);
-  color: var(--ink);
+  background: var(--lit);
+  color: var(--ink-on-lit);
   font-size: 9px;
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .notesAttachmentText {
@@ -1063,13 +1257,13 @@ textarea {
 .notesAttachmentName {
   overflow: hidden;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .notesAttachmentSize {
-  color: #52637d;
+  color: var(--ink-muted);
   font-size: 11px;
 }
 
@@ -1081,18 +1275,18 @@ textarea {
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 50%;
   background: transparent;
-  color: #52637d;
+  color: var(--ink-muted);
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
 }
 
 .notesAttachmentRemove:hover:not(:disabled) {
-  border-color: #d3dcea;
-  background: #eef3f8;
-  color: #a23333;
+  border-color: var(--control-edge);
+  background: rgb(255 255 255 / 0.12);
+  color: var(--danger);
 }
 
 .notesAttachmentRemove:disabled {
@@ -1101,8 +1295,7 @@ textarea {
 }
 
 .notesAttachmentRemove:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 1px;
+  --focus-offset: 1px;
 }
 
 .notesAttachmentBar {
@@ -1116,27 +1309,13 @@ textarea {
   height: 34px;
   flex: none;
   padding: 0 14px;
-  border: 1px solid #c3cfe0;
-  border-radius: 3px;
-  background: #ffffff;
-  color: #16305f;
-  cursor: pointer;
   font-size: 12px;
-  font-weight: 700;
-}
-
-.notesAttachButton:hover:not(:disabled) {
-  border-color: var(--canvas-deep);
 }
 
 .notesAttachButton:disabled {
-  color: #8494ab;
+  color: var(--ink-muted);
   cursor: default;
-}
-
-.notesAttachButton:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
+  opacity: 0.6;
 }
 
 .notesFilePicker {
@@ -1145,7 +1324,7 @@ textarea {
 
 .notesAttachmentHint {
   flex: none;
-  color: #52637d;
+  color: var(--ink-muted);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -1154,7 +1333,7 @@ textarea {
   min-width: 0;
   margin: 0 0 0 auto;
   overflow: hidden;
-  color: #52637d;
+  color: var(--ink-muted);
   font-size: 12px;
   text-align: right;
   text-overflow: ellipsis;
@@ -1167,10 +1346,10 @@ textarea {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 18px;
-  padding: 0 12px 0 20px;
-  border-top: 1px solid #d8e0ec;
-  background: #eef3f8;
-  color: #405476;
+  padding: 0 10px 0 20px;
+  border-top: 1px solid var(--hairline);
+  background: var(--glass-fill-inner);
+  color: var(--ink-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -1179,261 +1358,209 @@ textarea {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .notesStatusError {
-  color: #a23333;
+  color: var(--danger);
 }
 
 .notesCount {
-  color: #52637d;
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
 .notesSave {
   min-width: 96px;
   height: 40px;
-  border: 1px solid var(--canvas-deep);
-  border-radius: 3px;
-  background: var(--canvas-deep);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 750;
-  transition:
-    transform 180ms ease,
-    background-color 180ms ease;
-}
-
-.notesSave:hover:not(:disabled) {
-  background: #0d347d;
-  transform: translateY(-1px);
+  font-size: var(--small);
 }
 
 .notesSave:disabled {
-  border-color: #aab7ca;
-  background: #aab7ca;
   cursor: default;
+  opacity: 0.42;
 }
 
-.notesSave:focus-visible {
-  outline: 2px solid var(--canvas-deep);
-  outline-offset: 2px;
+/* ---------- Medium: cards and steps stack ---------- */
+
+@media (max-width: 53.74em) {
+  .servicesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .service {
+    min-height: 0;
+  }
+
+  .serviceIcon {
+    margin-bottom: 0;
+  }
+
+  .serviceName {
+    margin-top: 1.5rem;
+  }
+
+  /* The track turns to run down the left of the steps. */
+  .processStrip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--step-pad) * 0.5) 0;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: var(--index) minmax(0, 1fr);
+    column-gap: 1.125rem;
+    padding: calc(var(--step-pad) * 0.5) var(--step-pad);
+  }
+
+  .stepIndex {
+    grid-row: 1 / span 2;
+  }
+
+  .stepName {
+    min-height: var(--index);
+    display: flex;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .stepBlurb {
+    margin-top: 0.125rem;
+  }
+
+  .step:not(:last-child) {
+    padding-bottom: calc(var(--step-pad) * 0.5 + 0.75rem);
+  }
+
+  .step:not(:last-child)::after {
+    top: calc(var(--step-pad) * 0.5 + var(--index) + 0.5rem);
+    right: auto;
+    bottom: calc(0.5rem - var(--step-pad) * 0.5);
+    left: calc(var(--step-pad) + var(--index) / 2 - 1px);
+    width: 2px;
+    height: auto;
+    background: linear-gradient(
+      180deg,
+      rgb(var(--orange) / 0.95) 0%,
+      rgb(var(--orange) / 0.22) 100%
+    );
+  }
 }
 
-@media (prefers-contrast: more) {
+/* Stacked but still wide: the icon sits beside the text, not above it. */
+@media (min-width: 35em) and (max-width: 53.74em) {
+  .service {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+
+  .serviceIcon {
+    grid-row: 1 / span 2;
+  }
+
+  .serviceName {
+    margin-top: 0;
+    align-self: end;
+  }
+
+  .serviceBlurb {
+    margin-top: 0.375rem;
+    align-self: start;
+  }
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 40em) {
   :root {
-    --ink-muted: var(--ink);
-    --hairline: rgba(255, 255, 255, 0.72);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .topRow,
-  .hero,
-  .bottomRow,
-  .signinPanel,
-  .loginButton,
-  .notesHeader,
-  .notesWorkspace {
-    animation: fadeUp 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    --header-top: max(10px, var(--inset-top));
+    --header-h: 52px;
+    --radius-panel: 28px;
+    --display: clamp(2.5rem, 12vw, 4.25rem);
   }
 
-  .signalStage {
-    animation: signalIn 760ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+  /* More links than the screen is wide: the wordmark takes its own row. */
+  .pageHome {
+    --header-h: 92px;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes signalIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -48%) scale(0.94);
+  .siteHeader {
+    padding: 0 8px 0 18px;
   }
 
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes flap {
-  0% {
-    transform: none;
+  .siteHeaderStacked {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    padding: 3px 5px 5px;
+    border-radius: 28px;
   }
 
-  22% {
-    transform: translateY(-10px) scale(1.02, 0.94);
-  }
-
-  48% {
-    transform: translateY(4px) scale(0.99, 1.03);
-  }
-
-  72% {
-    transform: translateY(-3px) scale(1.01, 0.99);
-  }
-
-  100% {
-    transform: none;
-  }
-}
-
-.eagle.flap,
-.eagleWrap:has(.eagle.flap)::after {
-  animation: flap 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@media (max-width: 900px) {
-  .heroQuote {
-    font-size: 56px;
-  }
-
-  .hero {
-    width: min(560px, 72vw);
-  }
-}
-
-@media (max-width: 620px) {
-  .home {
-    padding: max(16px, var(--inset-top)) max(16px, var(--inset-right))
-      max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
-  }
-
-  .topRow {
-    top: max(14px, var(--inset-top));
-    right: max(16px, var(--inset-right));
-    left: max(16px, var(--inset-left));
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
-  }
-
-  .wordmark {
-    font-size: 16px;
-  }
-
-  .wordmarkMark {
-    width: 21px;
-    transform: scale(0.88);
-    transform-origin: left center;
-  }
-
-  .siteStatus {
-    display: none;
-  }
-
-  .topSignin {
-    grid-column: 2;
-    min-width: 124px;
-    height: 40px;
-  }
-
-  .topSignin::after {
-    width: 32px;
-    height: 32px;
-  }
-
-  .signalStage {
-    top: 37%;
-    width: min(88vw, 350px);
-  }
-
-  .hero {
-    bottom: max(66px, calc(48px + var(--inset-bottom)));
-    left: max(16px, var(--inset-left));
-    width: calc(100vw - 32px - var(--inset-left) - var(--inset-right));
-    gap: 14px;
-  }
-
-  .heroQuote {
-    font-size: 42px;
-  }
-
-  .heroSignin {
-    min-width: 158px;
-    height: 40px;
-  }
-
-  .heroSignin::after {
-    width: 32px;
-    height: 32px;
-  }
-
-  .bottomRow {
-    right: max(16px, var(--inset-right));
-    bottom: max(16px, var(--inset-bottom));
-    left: max(16px, var(--inset-left));
-    gap: 10px;
-    font-size: 10px;
-  }
-
-  .loginButton {
-    top: max(14px, var(--inset-top));
-    left: max(16px, var(--inset-left));
+  .siteHeaderStacked .wordmark {
     min-height: 40px;
+    justify-content: center;
+  }
+
+  .siteHeaderStacked .siteNav {
+    gap: 0;
+  }
+
+  .siteHeaderStacked .navLink {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: var(--small);
+  }
+
+  .siteHeaderStacked .navAction {
+    margin-left: 4px;
   }
 
   .signinPanel {
-    width: 100%;
-    max-width: 390px;
-    padding: 28px;
+    padding: 1.5rem 1.25rem 1.25rem;
   }
 
   .signinTitle {
-    font-size: 36px;
-  }
-
-  .notFoundCode {
-    font-size: 112px;
+    margin-bottom: 1.125rem;
+    font-size: 1.875rem;
   }
 
   .notesPage {
-    padding: max(12px, var(--inset-top)) max(12px, var(--inset-right))
-      max(12px, var(--inset-bottom)) max(12px, var(--inset-left));
+    padding: max(10px, var(--inset-top)) max(10px, var(--inset-right))
+      max(10px, var(--inset-bottom)) max(10px, var(--inset-left));
   }
 
   .notesHeader {
-    min-height: 50px;
-    gap: 14px;
-    padding-bottom: 12px;
+    min-height: 52px;
+    gap: 6px;
+    padding: 0 6px 0 16px;
   }
 
   .notesIdentity {
     gap: 8px;
   }
 
-  .notesEyebrow {
-    font-size: 10px;
-  }
-
+  .notesEyebrow,
   .notesTitle {
-    font-size: 25px;
+    font-size: 0.9375rem;
   }
 
-  .notesActions {
-    gap: 7px;
+  .notesActions .notesHomeLink,
+  .notesActions .adminPasskeys,
+  .notesActions .adminSignout {
+    padding: 0 10px;
+    font-size: var(--small);
   }
 
-  .notesHomeLink,
-  .adminPasskeys,
-  .adminSignout {
-    height: 38px;
-    padding: 0 11px;
-    font-size: 12px;
+  .notesActions .adminSignout {
+    margin-left: 4px;
   }
 
   .passkeyDialog {
@@ -1447,21 +1574,21 @@ textarea {
 
   .passkeyHeader,
   .passkeyFooter {
-    padding-right: 14px;
-    padding-left: 14px;
+    padding-right: 12px;
+    padding-left: 18px;
   }
 
   .passkeyList {
-    padding: 0 14px;
+    padding: 0 18px;
   }
 
   .notesWorkspace {
     grid-template-rows: minmax(0, 1fr) auto 56px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .notesEditor {
-    padding: 24px 18px;
+    padding: 22px 18px;
     font-size: 16px;
     line-height: 1.65;
   }
@@ -1482,7 +1609,7 @@ textarea {
   .notesFooter {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
-    padding: 0 8px 0 14px;
+    padding: 0 8px 0 16px;
   }
 
   .notesCount {
@@ -1491,55 +1618,82 @@ textarea {
 
   .notesSave {
     min-width: 88px;
-    height: 40px;
   }
 }
 
-@media (max-height: 620px) and (min-width: 621px) {
-  .signalStage {
-    top: 46%;
-    width: min(58vmin, 360px);
+@media (max-width: 359px) {
+  .siteHeaderStacked .navLink {
+    padding: 0 3px;
+  }
+
+  /* Keep the consultant line on one line, and the call to action on screen. */
+  .heroLine {
+    font-size: 1rem;
+  }
+
+  .notesHeader {
+    gap: 4px;
+    padding: 0 4px 0 12px;
+  }
+
+  .notesIdentity {
+    gap: 5px;
+  }
+
+  .notesEyebrow,
+  .notesTitle {
+    font-size: var(--small);
+  }
+
+  .notesActions .notesHomeLink,
+  .notesActions .adminPasskeys,
+  .notesActions .adminSignout {
+    padding: 0 5px;
+    font-size: 0.8125rem;
+  }
+
+  .notesActions .adminSignout {
+    margin-left: 2px;
+    padding: 0 8px;
+  }
+}
+
+/* ---------- Short and wide (a phone on its side): smaller type, so the call to action stays on screen ---------- */
+
+@media (min-width: 40.01em) and (max-height: 30em) {
+  :root {
+    --display: clamp(2.25rem, 5.6vw, 3.25rem);
   }
 
   .hero {
-    bottom: max(54px, calc(40px + var(--inset-bottom)));
-    gap: 12px;
+    padding-top: 0.75rem;
+    padding-bottom: 1rem;
   }
+}
 
-  .heroQuote {
-    font-size: 48px;
-  }
+/* ---------- Short screens: keep the sign-in form in one view ---------- */
 
-  .heroSignin {
-    height: 40px;
-  }
-
-  .heroSignin::after {
-    width: 32px;
-    height: 32px;
+@media (max-height: 680px) {
+  .signinHome {
+    padding-top: 0.75rem;
+    padding-bottom: max(0.75rem, var(--inset-bottom));
   }
 
   .signinPanel {
-    padding: 22px 26px;
-  }
-
-  .signinMark {
-    width: 150px;
-    height: 34px;
-    margin-bottom: 14px;
+    padding-top: 1.125rem;
   }
 
   .signinTitle {
-    margin-bottom: 18px;
-    font-size: 32px;
+    margin-bottom: 0.875rem;
+    font-size: 1.625rem;
   }
 
   .signinForm {
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .signinField {
-    gap: 6px;
+    gap: 0.375rem;
   }
 
   .signinField input,
@@ -1548,113 +1702,13 @@ textarea {
     height: 44px;
   }
 
-  .notesPage {
-    padding: max(12px, var(--inset-top)) max(20px, var(--inset-right))
-      max(16px, var(--inset-bottom)) max(20px, var(--inset-left));
-  }
-
-  .notesHeader {
-    min-height: 46px;
-    padding-bottom: 10px;
-  }
-
-  .notesTitle {
-    font-size: 26px;
-  }
-
   .notesWorkspace {
     grid-template-rows: minmax(0, 1fr) auto 52px;
-    margin-top: 10px;
   }
 
   .notesEditor {
-    padding: 22px 28px;
-    font-size: 16px;
-  }
-
-  .notesFooter {
-    padding-left: 16px;
-  }
-}
-
-@media (max-height: 680px) and (max-width: 620px) {
-  .signalStage {
-    top: 34%;
-    width: min(72vw, 280px);
-  }
-
-  .hero {
-    bottom: max(54px, calc(40px + var(--inset-bottom)));
-    gap: 10px;
-  }
-
-  .heroQuote {
-    font-size: 36px;
-  }
-
-  .heroSignin {
-    height: 38px;
-  }
-
-  .heroSignin::after {
-    width: 30px;
-    height: 30px;
-  }
-
-  .bottomRow {
-    bottom: max(12px, var(--inset-bottom));
-  }
-
-  .signinPanel {
-    padding: 20px 22px;
-  }
-
-  .signinMark {
-    width: 132px;
-    height: 30px;
-    margin-bottom: 12px;
-  }
-
-  .signinEyebrow {
-    margin-bottom: 4px;
-  }
-
-  .signinTitle {
-    margin-bottom: 16px;
-    font-size: 30px;
-  }
-
-  .signinForm {
-    gap: 9px;
-  }
-
-  .signinField {
-    gap: 5px;
-  }
-
-  .signinField input,
-  .signinSubmit,
-  .signinPasskey {
-    height: 42px;
-  }
-
-  .notesPage {
-    padding: max(10px, var(--inset-top)) max(12px, var(--inset-right))
-      max(12px, var(--inset-bottom)) max(12px, var(--inset-left));
-  }
-
-  .notesHeader {
-    min-height: 42px;
-    padding-bottom: 9px;
-  }
-
-  .notesWorkspace {
-    grid-template-rows: minmax(0, 1fr) auto 50px;
-    margin-top: 9px;
-  }
-
-  .notesEditor {
-    padding: 18px;
+    padding-top: 18px;
+    padding-bottom: 18px;
   }
 
   .notesSave {
@@ -1662,35 +1716,169 @@ textarea {
   }
 }
 
-@media print {
-  html,
-  body {
-    overflow: visible;
-    background: #ffffff;
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
   }
 
+  .chevron {
+    transition: transform 180ms ease;
+  }
+
+  .cta:hover .chevron {
+    transform: translateX(3px);
+  }
+
+  .navLink,
+  .cta,
+  .notesHomeLink,
+  .adminPasskeys,
+  .adminSignout {
+    transition: background-color 160ms ease;
+  }
+}
+
+/* The light sweep answers the pointer; it never runs on its own. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .service::after {
+    transition: background-position 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .service:hover::after {
+    background-position: -60% 0;
+  }
+}
+
+/* ---------- Solid fallbacks ---------- */
+
+/* No backdrop-filter: nothing blurs what is behind a pane, so the pane itself
+   has to be opaque enough to carry its text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --canvas: #ffffff;
-    --canvas-deep: #000000;
+    /* --navy, close to solid: the pane the glass settles at. */
+    --glass-fill: rgb(30 37 164 / 0.93);
+    --glass-fill-strong: rgb(30 37 164 / 0.96);
+    --glass-fill-bar: rgb(30 37 164 / 0.96);
+    --control-fill: rgb(var(--navy-deep) / 0.86);
+    --scrim: rgb(var(--navy-deep) / 0.88);
+  }
+
+  .passkeyDialog {
+    background-color: rgb(var(--navy));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    /* The solid pane is the navy, on the field of its darker step. */
+    --glass-fill: #1e25a4;
+    --glass-fill-strong: #1e25a4;
+    --glass-fill-bar: #1e25a4;
+    --glass-fill-inner: #171d84;
+    --glass-filter: none;
+    --glass-sheen: none;
+    --control-fill: #171d84;
+    --scrim: rgb(var(--navy-deep) / 0.9);
+    --scrim-filter: none;
+  }
+
+  .passkeyDialog {
+    background-color: #1e25a4;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #ffffff;
+    --ink-muted: #ffffff;
+    --ink-placeholder: #ffffff;
+    --hairline: rgb(255 255 255 / 0.6);
+    --control-edge: #ffffff;
+    --glass-fill: var(--field);
+    --glass-fill-strong: var(--field);
+    --glass-fill-bar: var(--field);
+    --glass-fill-inner: #000000;
+    --glass-edge: #ffffff;
+    --glass-rim: linear-gradient(#ffffff, #ffffff);
+    --glass-filter: none;
+    --glass-sheen: none;
+    --control-fill: #000000;
+    --scrim-filter: none;
+  }
+
+  .passkeyDialog {
+    background-color: var(--field);
+  }
+}
+
+@media (forced-colors: active) {
+  .siteHeader,
+  .service,
+  .processStrip,
+  .contactPanel,
+  .signinPanel,
+  .notesHeader,
+  .notesWorkspace,
+  .cta,
+  .stepIndex,
+  .serviceIcon,
+  .navAction,
+  .loginButton,
+  .adminSignout {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  :root {
     --ink: #000000;
     --ink-muted: #222222;
+    --field: #ffffff;
+    --hairline: #999999;
+    --glass-fill: transparent;
+    --glass-fill-strong: transparent;
+    --glass-fill-bar: transparent;
+    --glass-filter: none;
+    --glass-sheen: none;
+    --glass-rim: linear-gradient(#999999, #999999);
+    --glass-light: 0 0 0 0 transparent;
+    --glass-shadow: 0 0 0 0 transparent;
+    color-scheme: light;
   }
 
-  .home {
-    min-height: 90vh;
-    height: auto;
-    background: #ffffff;
-  }
-
-  .signalField {
+  .service::after,
+  .scrollEdge {
     display: none;
   }
 
-  .eagleWrap::after {
-    display: none;
+  .siteHeader {
+    position: static;
   }
 
-  .eagle {
-    opacity: 1;
+  .page,
+  .pageHome .hero {
+    min-height: 0;
+  }
+
+  .cta,
+  .stepIndex,
+  .serviceIcon,
+  .navAction,
+  .loginButton {
+    border: 1px solid #000000;
+    background: transparent;
+    box-shadow: none;
+    color: #000000;
+  }
+
+  .step:not(:last-child)::after {
+    background: #999999;
+  }
+
+  .contactPlaceholder {
+    border-color: #000000;
+    background: transparent;
   }
 }

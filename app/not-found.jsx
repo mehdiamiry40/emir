@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Chevron from "./chevron";
+import SiteHeader from "./site-header";
 
 export const metadata = {
   title: "EMIR — Not found",
@@ -10,14 +12,18 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <>
-      <main className="home" aria-label="Page not found">
-        <h1 className="notFoundCode">404</h1>
-        <p className="notFoundText">This page has flown away.</p>
-        <Link className="homeLink" href="/">
-          Return to the eagle
-        </Link>
+    <div className="page pageSolo">
+      <SiteHeader />
+      <main className="home notFoundHome" aria-label="Page not found">
+        <section className="hero">
+          <h1 className="notFoundCode">404</h1>
+          <p className="notFoundText">This page has flown away.</p>
+          <Link className="homeLink cta" href="/">
+            Back to the homepage
+            <Chevron />
+          </Link>
+        </section>
       </main>
-    </>
+    </div>
   );
 }

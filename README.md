@@ -1,9 +1,117 @@
 # EMIR
 
-One page. One eagle. Live at [www.emir.com.au](https://www.emir.com.au).
+One page. Live at [www.emir.com.au](https://www.emir.com.au).
 
-A single-screen Next.js site with a centered eagle signal, precise white type,
-no scrolling, and a password-protected private page.
+The personal homepage of a web, SEO and advertising consultant: a one-page
+Next.js site with a hero, three services, a short process, a contact panel, and
+a password-protected private page.
+
+## Design
+
+A plain dark blue field with orange accents, under "liquid glass" panes (the
+header, the three service cards, the process strip, the contact panel, the
+sign-in card, and the notes workspace). The hero is type: the headline
+"Websites, search and ads that bring customers", the consultant line, and one
+call to action. The only brand mark is the EMIR wordmark, set as type. There is
+no logo, emblem, picture, or canvas anywhere on the site. The page scrolls
+down; it must never scroll sideways.
+
+### Palette
+
+One navy and one orange, each with its darker step:
+
+| Colour | Hex | In `app/site.js` | In `app/globals.css` | Used for |
+| --- | --- | --- | --- | --- |
+| Navy | `#1e25a4` | `BRAND_NAVY` | `--navy` | The solid fallback panes, the favicon and app-icon tile |
+| Darker navy | `#171d84` | `BRAND_NAVY_DEEP` | `--navy-deep` | The field (`THEME_COLOR`), the tint in the glass, input wells |
+| Orange | `#e16633` | `BRAND_COLOR` | `--orange` | Focus rings, the far corner of a pane's rim, the step track, the placeholder outline, the rim of a button |
+| Darker orange | `#c14a22` | `BRAND_COLOR_DEEP` | `--orange-deep` | Surfaces that carry white type: calls to action, step numbers, primary buttons |
+
+These are the same four colours as the 1800cashforcars site (its
+`--color-navy`, `--color-navy-800`, `--color-brand` and `--color-logo`). Only
+the colours are shared: no logo, artwork, type, layout, or wording comes from
+that site. Its fifth colour, the muted navy `#555ab2`, is not used here.
+
+- Type is white, or white with a little of the navy in it. Shadows are black.
+  Do not add a hue from outside the pair; the one exception is `--danger`, the
+  colour of an error message.
+- **Orange is the accent, never a fill behind content.** It is a button, a
+  ring, a rule, a rim or a border. Do not bring back an orange glow, orb or
+  wash.
+- White type on the orange is 3.4:1, which misses WCAG AA, and dark type on it
+  fails wherever a shadow falls across it (the sticky header's does). So a
+  surface that carries type (a call to action, a step number, a text
+  selection) is the darker orange under white type: 4.9:1, and more under a
+  shadow.
+- The stylesheet holds the four colours as channels (`--navy: 30 37 164`) so
+  each use sets its own alpha. A test checks that the stylesheet, `site.js`,
+  the favicon, and the social card all agree, and that no other colour is
+  written anywhere in the stylesheet.
+
+### Field and glass
+
+- **The field is one flat colour.** `--field` is the darker navy, `#171d84`,
+  and the page and the body are that and nothing else: no gradient, glow,
+  layer or picture is painted on it. `test/visual-smoke.test.mjs` captures
+  every public page in full with its content hidden and fails if a single
+  pixel is not `#171d84`. Do not give `.page`, `.hero`, `.band` or any section
+  a `::before` or `::after` backdrop.
+- **A pane is the field seen through glass.** Its backdrop is blurred and
+  lifted in saturation, then tinted so it settles at about the navy, one step
+  lighter than the field. With nothing but a flat field behind it, a pane
+  reads as glass by its light: a sheen pooled in the upper-left corner, a rim
+  that runs from white to orange, a specular top edge, and a soft shadow. The
+  blur itself shows wherever something passes behind a pane, most of all under
+  the sticky header.
+- Every glass pane reads its fill, rim, sheen, and blur from the `--glass-*`
+  custom properties at the top of `app/globals.css`. Browsers without
+  `backdrop-filter`, and visitors who ask for reduced transparency or more
+  contrast, get solid panes from the fallback blocks at the end of that file:
+  the navy on the darker navy. A pane inside a pane cannot blur the page (its
+  parent is its backdrop), so controls inside a pane use plain translucent
+  fills.
+- The strip of page above the floating header is covered by an opaque band of
+  the field (`.scrollEdge`), so content scrolling up goes behind it. It is
+  opaque on purpose: a translucent fade of the field's colour over the field
+  rounds one level dark, and the field would no longer be exactly `#171d84`.
+- Nothing moves on its own: the stylesheet has no keyframes. The light sweep
+  on a service card answers the pointer, and reduced motion switches the
+  sweep and smooth scrolling off.
+- Text must meet WCAG AA against what is really painted behind it. axe cannot
+  see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
+  screenshots at every scroll position, as glass, with reduced transparency,
+  and with `backdrop-filter` switched off. The sticky header passes over the
+  white headline and the orange call to action, so it carries more fill than
+  the cards (`--glass-fill-bar`).
+- `THEME_COLOR` in `app/site.js` is the field. The browser chrome, the
+  manifest, the social card, and `--field` in the stylesheet must match it; a
+  test checks that they do.
+- The favicon and the app icons are the wordmark in white on a navy tile,
+  drawn from the outlines of `assets/inter-700.ttf`.
+
+### Content rules
+
+The public pages say only what is true and already decided: the wordmark, the
+headline (`HEADLINE` in `app/site.js`, which the social card repeats), the
+consultant line, the three services (what each one is), the three steps of the
+process (what each step is), and `emir.com.au`. The meta, Open Graph and
+Twitter descriptions are one sentence, `DESCRIPTION`, which names the
+consultant and the three services and nothing else. No results,
+clients, tools, prices, timelines, or testimonials. Do not add a street
+address, phone number, email address, social links, or `LocalBusiness`
+structured data. The service icons in `app/service-icons.jsx` are drawn for
+this site; do not swap in an icon set or a brand mark.
+
+**Contact is a placeholder.** There is no public contact method yet, so the
+contact panel shows the visible text "Placeholder: contact method to be
+added." To replace it, set `CONTACT` in `app/site.js`:
+
+```js
+export const CONTACT = { href: "mailto:…", label: "Email …" };
+```
+
+The panel then renders that link, and the tests switch from requiring the
+placeholder to requiring the link.
 
 ## Commands
 
@@ -89,19 +197,24 @@ its passkey provider. Redis stores only the public credential, transport
 metadata, signature counter, and five-minute one-time challenges.
 
 The public pages show no date. **Do not reintroduce one — no clocks, midnight
-timers, or "current date" logic on the homepage or the social card.**
+timers, copyright year, or "current date" logic on the homepage or the social
+card.**
 
 ## Structure
 
-- `app/page.jsx` — the eagle signal, statement, and sign-in CTA
-- `app/signal-field.jsx` — responsive canvas signal with reduced-motion support
+- `app/page.jsx` — the homepage: hero, services, how I work, contact
+- `app/service-icons.jsx` — the three service icons
+- `app/site.js` — name, headline, description, the palette, and the `CONTACT` placeholder
+- `app/site-header.jsx` — the glass header shared by the public pages
+- `app/globals.css` — the whole theme, including the solid fallbacks
+- `app/opengraph-image.jsx` — the social card: the wordmark and the headline on the field
 - `app/signin/` — username/password sign-in (server action, revocable session cookie)
 - `app/admin/` — protected private notes editor and attachment tray
 - `app/api/notes/attachments/` — session-gated upload, download, and removal
 - `lib/session.js`, `lib/rate-limit.js`, `lib/notes.js` — auth + persistence
 - `lib/attachments.js` — encrypted attachment storage and format sniffing
 - `scripts/migrate-legacy-note.mjs` — reviewed offline legacy-note conversion
-- `public/eagle-icon.svg` — the traced eagle used everywhere
+- `public/` — the wordmark favicon and app icons
 - `test/` — smoke, visual, and axe accessibility tests (run in CI)
 
 ## Deployment notes

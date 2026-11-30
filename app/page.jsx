@@ -1,27 +1,48 @@
 import { Analytics } from "@vercel/analytics/react";
-import Eagle from "./eagle";
+import Chevron from "./chevron";
 import HomeCta from "./home-cta";
-import SignalField from "./signal-field";
-import { SITE_NAME, SOCIAL_DESCRIPTION } from "./site";
+import { MegaphoneIcon, SearchIcon, WebIcon } from "./service-icons";
+import { CONTACT, DESCRIPTION, HEADLINE, SITE_NAME } from "./site";
+import SiteHeader from "./site-header";
 
-const QUOTE_TEXT = "Rise above the noise.";
-const WORDMARK_PIXELS = [
-  [4, 1],
-  [3, 2],
-  [4, 2],
-  [5, 2],
-  [1, 3],
-  [2, 3],
-  [4, 3],
-  [6, 3],
-  [7, 3],
-  [2, 4],
-  [3, 4],
-  [4, 4],
-  [5, 4],
-  [6, 4],
-  [3, 5],
-  [5, 5],
+// What each service is, and nothing more: no results, clients, tools or prices.
+const SERVICES = [
+  {
+    key: "web",
+    name: "Web design and development",
+    blurb: "Planning, designing and building websites.",
+    Icon: WebIcon,
+  },
+  {
+    key: "seo",
+    name: "SEO",
+    blurb:
+      "Search engine optimisation: working on a site’s content and technical setup so search engines can find and understand it.",
+    Icon: SearchIcon,
+  },
+  {
+    key: "ads",
+    name: "Advertising",
+    blurb: "Planning, setting up and managing ad campaigns.",
+    Icon: MegaphoneIcon,
+  },
+];
+
+// The order the work happens in. Each line says what the step is, never what it
+// achieves: no timelines, client stories or results.
+const STEPS = [
+  {
+    name: "Discover",
+    blurb: "Learning what the site or campaign is for and who it needs to reach.",
+  },
+  {
+    name: "Design and build",
+    blurb: "Planning the work, then designing, building or setting it up.",
+  },
+  {
+    name: "Launch and refine",
+    blurb: "Putting it live, then reviewing it and making adjustments.",
+  },
 ];
 
 export const metadata = {
@@ -31,7 +52,7 @@ export const metadata = {
   },
   openGraph: {
     title: SITE_NAME,
-    description: SOCIAL_DESCRIPTION,
+    description: DESCRIPTION,
     url: "/",
     siteName: SITE_NAME,
     type: "website",
@@ -39,56 +60,113 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
-    description: SOCIAL_DESCRIPTION,
+    description: DESCRIPTION,
   },
 };
 
 export default function Home() {
   return (
     <>
-      <main className="home signalHome" aria-label={`${SITE_NAME} homepage`}>
-        <header className="topRow">
-          <span className="wordmark" aria-label={SITE_NAME}>
-            <span className="wordmarkMark" aria-hidden="true">
-              {WORDMARK_PIXELS.map(([column, row], index) => (
-                <i
-                  key={`${column}-${row}-${index}`}
-                  style={{ gridColumn: column, gridRow: row }}
-                />
-              ))}
-            </span>
-            <span>{SITE_NAME}</span>
-          </span>
+      <div className="page pageHome">
+        <SiteHeader stacked>
+          <a className="navLink" href="#services">
+            Services
+          </a>
+          <a className="navLink" href="#how-i-work">
+            How I work
+          </a>
+          <a className="navLink" href="#contact">
+            Contact
+          </a>
+          <HomeCta className="signinCta navLink navAction" />
+        </SiteHeader>
 
-          <div className="siteStatus" aria-label="Page status">
-            <span className="siteStatusActive">Home</span>
-          </div>
+        <main className="home">
+          <section className="hero" aria-labelledby="hero-title">
+            <h1
+              className="heroTitle"
+              data-text={HEADLINE}
+              id="hero-title"
+              aria-label={HEADLINE}
+            >
+              {HEADLINE}
+            </h1>
+            <p className="heroLine">Web, SEO and advertising consultant.</p>
+            <a className="cta" href="#contact">
+              Get in touch
+              <Chevron />
+            </a>
+          </section>
 
-          <HomeCta className="signinCta topSignin" />
-        </header>
-
-        <section className="signalStage" aria-label="Eagle signal">
-          <SignalField />
-          <Eagle />
-        </section>
-
-        <section className="hero" aria-labelledby="hero-title">
-          <h1
-            className="heroQuote"
-            data-text={QUOTE_TEXT}
-            id="hero-title"
-            aria-label={QUOTE_TEXT}
+          <section
+            className="services band"
+            id="services"
+            aria-labelledby="services-title"
           >
-            <span>Rise above</span>
-            <span>the noise.</span>
-          </h1>
-          <HomeCta className="signinCta heroSignin" />
-        </section>
+            <h2 className="sectionTitle" id="services-title">
+              Services
+            </h2>
+            <ul className="servicesGrid" role="list">
+              {SERVICES.map(({ key, name, blurb, Icon }) => (
+                <li className={`service service-${key}`} key={key}>
+                  <span className="serviceIcon">
+                    <Icon />
+                  </span>
+                  <h3 className="serviceName">{name}</h3>
+                  <p className="serviceBlurb">{blurb}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-        <footer className="bottomRow">
+          <section
+            className="process band"
+            id="how-i-work"
+            aria-labelledby="process-title"
+          >
+            <h2 className="sectionTitle" id="process-title">
+              How I work
+            </h2>
+            <ol className="processStrip" role="list">
+              {STEPS.map((step, index) => (
+                <li className="step" key={step.name}>
+                  <span className="stepIndex" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3 className="stepName">{step.name}</h3>
+                  <p className="stepBlurb">{step.blurb}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section
+            className="contact band"
+            id="contact"
+            aria-labelledby="contact-title"
+          >
+            <div className="contactPanel">
+              <h2 className="sectionTitle contactTitle" id="contact-title">
+                Get in touch about web, SEO or advertising work.
+              </h2>
+              {CONTACT.href ? (
+                <a className="cta" href={CONTACT.href}>
+                  {CONTACT.label || "Get in touch"}
+                  <Chevron />
+                </a>
+              ) : (
+                <p className="contactPlaceholder" data-placeholder="contact">
+                  Placeholder: contact method to be added.
+                </p>
+              )}
+            </div>
+          </section>
+        </main>
+
+        <footer className="siteFooter">
           <span>emir.com.au</span>
         </footer>
-      </main>
+      </div>
       <Analytics />
     </>
   );

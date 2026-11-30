@@ -1,29 +1,22 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { SITE_NAME } from "./site";
+import { BRAND_COLOR, HEADLINE, INK_COLOR, SITE_NAME, THEME_COLOR } from "./site";
 
-export const alt = "White eagle signal and statement on a cobalt background";
+export const alt = `The EMIR wordmark and the statement ${HEADLINE}, in white on a plain dark blue background`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const RAYS = Array.from({ length: 96 }, (_, index) => {
-  const angle = (index / 96) * Math.PI * 2;
-  return {
-    angle: index * 3.75,
-    x: 50 + Math.cos(angle) * 48,
-    y: 50 + Math.sin(angle) * 48,
-  };
-});
-const RAY_LINES = Array.from({ length: 48 }, (_, index) => index * 3.75);
+const MARGIN = 72;
+
+// The headline, broken by hand: the card's renderer does not balance lines.
+const LINES = ["Websites, search", "and ads that", "bring customers"];
+if (LINES.join(" ") !== HEADLINE) {
+  throw new Error("The social card's lines no longer spell the homepage headline.");
+}
 
 export default async function OpengraphImage() {
-  const [eagle, font] = await Promise.all([
-    readFile(join(process.cwd(), "public/eagle-icon.svg")),
-    readFile(join(process.cwd(), "assets/inter-700.ttf")),
-  ]);
-
-  const eagleSrc = `data:image/svg+xml;base64,${eagle.toString("base64")}`;
+  const font = await readFile(join(process.cwd(), "assets/inter-700.ttf"));
 
   return new ImageResponse(
     (
@@ -33,8 +26,8 @@ export default async function OpengraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          background: "#2f64c7",
-          color: "#ffffff",
+          backgroundColor: THEME_COLOR,
+          color: INK_COLOR,
           fontFamily: "Inter",
           overflow: "hidden",
         }}
@@ -42,91 +35,53 @@ export default async function OpengraphImage() {
         <div
           style={{
             position: "absolute",
-            top: 36,
-            right: 48,
-            left: 48,
+            top: 62,
+            left: MARGIN,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: 22,
+            fontSize: 40,
             fontWeight: 700,
+            letterSpacing: 0.8,
           }}
         >
-          <div style={{ display: "flex" }}>{SITE_NAME}</div>
+          {SITE_NAME}
         </div>
 
         <div
           style={{
             position: "absolute",
-            top: 82,
-            left: 390,
-            width: 420,
-            height: 420,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 210,
-          }}
-        >
-          {RAY_LINES.map((angle) => (
-            <div
-              key={`ray-${angle}`}
-              style={{
-                position: "absolute",
-                top: 210,
-                left: 8,
-                width: 404,
-                height: 1,
-                display: "flex",
-                background: "rgba(250,250,247,0.24)",
-                transform: `rotate(${angle}deg)`,
-              }}
-            />
-          ))}
-          {RAYS.map((ray) => (
-            <div
-              key={`dot-${ray.angle}`}
-              style={{
-                position: "absolute",
-                left: `${ray.x}%`,
-                top: `${ray.y}%`,
-                width: 4,
-                height: 4,
-                display: "flex",
-                borderRadius: 2,
-                background: "#fafaf7",
-                transform: "translate(-50%, -50%)",
-              }}
-            />
-          ))}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={eagleSrc}
-            width={276}
-            height={67}
-            alt=""
-            style={{
-              position: "absolute",
-              filter: "brightness(0) invert(1)",
-            }}
-          />
-        </div>
-
-        <div
-          style={{
-            position: "absolute",
-            bottom: 52,
-            left: 48,
+            bottom: 66,
+            left: MARGIN,
             display: "flex",
             flexDirection: "column",
-            fontSize: 62,
-            fontWeight: 700,
-            letterSpacing: 0,
-            lineHeight: 0.94,
           }}
         >
-          <div style={{ display: "flex" }}>Rise above</div>
-          <div style={{ display: "flex" }}>the noise.</div>
+          {/* The one accent: a short rule in the orange. */}
+          <div
+            style={{
+              width: 104,
+              height: 10,
+              display: "flex",
+              marginBottom: 34,
+              borderRadius: 5,
+              background: BRAND_COLOR,
+            }}
+          />
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              fontSize: 108,
+              fontWeight: 700,
+              letterSpacing: -5,
+              lineHeight: 1,
+            }}
+          >
+            {LINES.map((line) => (
+              <div key={line} style={{ display: "flex" }}>
+                {line}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     ),
