@@ -9,23 +9,17 @@ export const DESCRIPTION =
 export const SIGNIN_PATH = "/signin";
 export const ADMIN_PATH = "/admin";
 
-// The palette: one navy and one orange, each with its darker step. They are the
-// same four colours as the 1800cashforcars site (its --color-navy,
-// --color-navy-800, --color-brand and --color-logo); only the colours are
-// shared. They match --navy, --navy-deep, --orange and --orange-deep in
-// app/globals.css.
-export const BRAND_NAVY = "#1e25a4";
-export const BRAND_NAVY_DEEP = "#171d84";
-export const BRAND_COLOR = "#e16633";
-// White type on BRAND_COLOR misses WCAG AA; on this darker step it passes.
-export const BRAND_COLOR_DEEP = "#c14a22";
+// The two colours everything outside the stylesheet needs. They match --ocean
+// and --wash in app/globals.css; a test checks that they do.
+//
+// The deep blue of the header, the hero, the contact band and the footer.
+export const OCEAN_COLOR = "#263fa9";
+// The page, and the type that sits on the blue.
+export const WASH_COLOR = "#fefefe";
 
-// The plain field every page sits on: the darker navy, flat, from the top of
-// the page to the bottom. The browser chrome, the manifest and the social card
-// all read this, so they change together. It matches --field in app/globals.css.
-export const THEME_COLOR = BRAND_NAVY_DEEP;
-// Type is white. It matches --ink in app/globals.css.
-export const INK_COLOR = "#ffffff";
+// The browser chrome, the manifest and the social card all read this, so they
+// change together.
+export const THEME_COLOR = OCEAN_COLOR;
 
 // The public contact method: the email address Emir gave for enquiries. The
 // contact panel links `href` with `label` as its text, and the structured data

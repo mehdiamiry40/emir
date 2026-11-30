@@ -95,7 +95,7 @@ export default function Home() {
   return (
     <>
       <div className="page pageHome">
-        <SiteHeader stacked>
+        <SiteHeader>
           <a className="navLink" href="#services">
             Services
           </a>

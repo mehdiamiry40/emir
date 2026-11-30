@@ -9,86 +9,107 @@ page.
 
 ## Design
 
-A plain dark blue field with orange accents, under "liquid glass" panes (the
-header, the three service cards, the process strip, the contact panel, the
-sign-in card, and the notes workspace). The hero is type: the headline
+A light page between two deep blue bands. The page is a near-white wash; the
+header and the hero share one field of ocean blue, and the closing contact
+band and the footer share another. Between them, "Services" sits on the wash
+and "How I work" in a soft blue well. The hero is type: the headline
 "Websites, search and ads that bring customers", the consultant line, "Based
 in Brisbane, QLD" under it, and one call to action. The only brand mark is the
 EMIR wordmark, set as type. There is no logo, emblem, picture, or canvas
 anywhere on the site. The page scrolls down; it must never scroll sideways.
 
-### Palette
+The look follows `boat.dev`'s system (its colours, type scale, spacing and
+square corners) and nothing else of it: no wording, logo, illustration or
+font file comes from that site.
 
-One navy and one orange, each with its darker step:
+### Colour
 
-| Colour | Hex | In `app/site.js` | In `app/globals.css` | Used for |
-| --- | --- | --- | --- | --- |
-| Navy | `#1e25a4` | `BRAND_NAVY` | `--navy` | The solid fallback panes, the favicon and app-icon tile |
-| Darker navy | `#171d84` | `BRAND_NAVY_DEEP` | `--navy-deep` | The field (`THEME_COLOR`), the tint in the glass, input wells |
-| Orange | `#e16633` | `BRAND_COLOR` | `--orange` | Focus rings, the far corner of a pane's rim, the step track, the outline of the contact fallback, the rim of a button |
-| Darker orange | `#c14a22` | `BRAND_COLOR_DEEP` | `--orange-deep` | Surfaces that carry white type: calls to action, step numbers, primary buttons |
+Light only: there is no dark palette and no theme switch. Every colour is a
+custom property at the top of `app/globals.css`:
 
-These are the same four colours as the 1800cashforcars site (its
-`--color-navy`, `--color-navy-800`, `--color-brand` and `--color-logo`). Only
-the colours are shared: no logo, artwork, type, layout, or wording comes from
-that site. Its fifth colour, the muted navy `#555ab2`, is not used here.
+| Token | Hex | Used for |
+| --- | --- | --- |
+| `--wash` | `#fefefe` | The page; type and buttons on the ocean |
+| `--ink` | `#060606` | Headings and input text on the wash |
+| `--ink2` | `#4d4d4d` | Body, blurbs, captions, placeholders |
+| `--ocean` | `#263fa9` | Header, hero, contact band, footer; primary buttons; the focus ring; step numbers |
+| `--blue-1` | `#f1f3f9` | The well under "How I work"; the fill of an icon's square |
+| `--blue-2` | `#e0e3f2` | Quiet type on the ocean; a wash or outline button under the pointer |
+| `--blue-3` | `#c2c9e6` | Hairlines and frames |
+| `--blue-4` | `#929fd3` | The rule over the footer. Never type: it is 3.4:1 on the ocean |
+| `--blue-8` | `#1e3180` | A primary button under the pointer |
+| `--blue-9` | `#162358` | A primary button, pressed |
+| `--n-3` | `#e0e0e0` | Neutral hairlines |
+| `--n-6` | `#767676` | The edge of an input |
+| `--error` | `#b42318` | A form error |
 
-- Type is white, or white with a little of the navy in it. Shadows are black.
-  Do not add a hue from outside the pair; the one exception is `--danger`, the
-  colour of an error message.
-- **Orange is the accent, never a fill behind content.** It is a button, a
-  ring, a rule, a rim or a border. Do not bring back an orange glow, orb or
-  wash.
-- White type on the orange is 3.4:1, which misses WCAG AA, and dark type on it
-  fails wherever a shadow falls across it (the sticky header's does). So a
-  surface that carries type (a call to action, a step number, a text
-  selection) is the darker orange under white type: 4.9:1, and more under a
-  shadow.
-- The stylesheet holds the four colours as channels (`--navy: 30 37 164`) so
-  each use sets its own alpha. A test checks that the stylesheet, `site.js`,
-  the favicon, and the social card all agree, and that no other colour is
+- `OCEAN_COLOR` and `WASH_COLOR` in `app/site.js` are the same two colours for
+  everything outside the stylesheet. `THEME_COLOR` is the ocean, so the
+  browser chrome, the manifest and the social card match the header. A test
+  checks that the stylesheet and `site.js` agree and that no other colour is
   written anywhere in the stylesheet.
+- White type lives only on the ocean or a darker blue. On the wash and in the
+  well, type is `--ink` or `--ink2`. Do not bring back the orange accent or
+  the navy field.
+- **A control reads its colours from `--btn-*` and `--focus`.** On the wash
+  those give the primary button (ocean under wash type) and an ocean focus
+  ring. The ocean bands (`.siteHeader`, `.pageHome .hero`, `.contact`,
+  `.siteFooter`, `.notesHeader`) are one rule that swaps them, so a button
+  inside a band is the wash button and its ring is the wash, without a rule of
+  its own. An ocean ring on the ocean would not show.
 
-### Field and glass
+### Type
 
-- **The field is one flat colour.** `--field` is the darker navy, `#171d84`,
-  and the page and the body are that and nothing else: no gradient, glow,
-  layer or picture is painted on it. `test/visual-smoke.test.mjs` captures
-  every public page in full with its content hidden and fails if a single
-  pixel is not `#171d84`. Do not give `.page`, `.hero`, `.band` or any section
-  a `::before` or `::after` backdrop.
-- **A pane is the field seen through glass.** Its backdrop is blurred and
-  lifted in saturation, then tinted so it settles at about the navy, one step
-  lighter than the field. With nothing but a flat field behind it, a pane
-  reads as glass by its light: a sheen pooled in the upper-left corner, a rim
-  that runs from white to orange, a specular top edge, and a soft shadow. The
-  blur itself shows wherever something passes behind a pane, most of all under
-  the sticky header.
-- Every glass pane reads its fill, rim, sheen, and blur from the `--glass-*`
-  custom properties at the top of `app/globals.css`. Browsers without
-  `backdrop-filter`, and visitors who ask for reduced transparency or more
-  contrast, get solid panes from the fallback blocks at the end of that file:
-  the navy on the darker navy. A pane inside a pane cannot blur the page (its
-  parent is its backdrop), so controls inside a pane use plain translucent
-  fills.
-- The strip of page above the floating header is covered by an opaque band of
-  the field (`.scrollEdge`), so content scrolling up goes behind it. It is
-  opaque on purpose: a translucent fade of the field's colour over the field
-  rounds one level dark, and the field would no longer be exactly `#171d84`.
-- Nothing moves on its own: the stylesheet has no keyframes. The light sweep
-  on a service card answers the pointer, and reduced motion switches the
-  sweep and smooth scrolling off.
-- Text must meet WCAG AA against what is really painted behind it. axe cannot
-  see through a gradient or a blur, so `test/a11y.test.mjs` measures it from
-  screenshots at every scroll position, as glass, with reduced transparency,
-  and with `backdrop-filter` switched off. The sticky header passes over the
-  white headline and the orange call to action, so it carries more fill than
-  the cards (`--glass-fill-bar`).
-- `THEME_COLOR` in `app/site.js` is the field. The browser chrome, the
-  manifest, the social card, and `--field` in the stylesheet must match it; a
-  test checks that they do.
-- The favicon and the app icons are the wordmark in white on a navy tile,
-  drawn from the outlines of `assets/inter-700.ttf`.
+Three families, all served from this site (`assets/fonts`, loaded by
+`app/layout.jsx` with `next/font/local`). Nothing is fetched from a font CDN,
+and the Content-Security-Policy keeps `font-src 'self' data:`.
+
+| Role | Family | Property |
+| --- | --- | --- |
+| Headings, step numbers | Funnel Display 400 and 500 | `--font-display` |
+| Body, buttons, nav, forms | Inter 400 and 500 (700 for the wordmark) | `--font-text` |
+| Footer and small labels | IBM Plex Mono 400 and 500 | `--font-code` |
+
+| Style | From 768px | Below 768px |
+| --- | --- | --- |
+| h1 | 500, 56/64, -0.03em | 34/40 |
+| h2 | 400, 40/48, -0.02em | 32/36 |
+| h3 | 400, 24/32, -0.02em | the same |
+| Body | 18/28 | 16/24 |
+| Caption | Plex Mono 14/20 | the same |
+| Nav and buttons | Inter 16/24 | the same |
+
+### Shape, layout and motion
+
+- **Squares.** No button, input, card or panel has a radius, a shadow, a blur
+  or a gradient. A frame is a one-pixel hairline. `test/visual-smoke.test.mjs`
+  walks every element of every public page and fails on any of them.
+- A section spans the page and pads itself in to one shared column, at most
+  1248px wide, with a margin of 48px (from 1024px), 32px (from 768px) or 16px.
+  Sections are padded 96px, 80px or 64px at the same widths.
+- The header is a 96px row that scrolls away with the page. Below 480px it
+  keeps its one button and drops the three text links; the hero's call to
+  action still leads to the contact band.
+- A button is 48px tall. Primary: ocean under wash type. Wash (on the ocean):
+  wash under ocean type. Outline: an ocean hairline around ocean type.
+- Behind the content there is only the wash, the ocean bands, the well, and
+  one rule over the footer. The same test captures every public page in full
+  with its content hidden and fails on any other colour, or on a band that is
+  not flat from edge to edge.
+- Nothing moves on its own: the stylesheet has no keyframes. A button's fill
+  and an input's edge change colour over 0.12s, and a section link scrolls
+  smoothly; `prefers-reduced-motion: reduce` switches both off.
+- Text must meet WCAG AA against what is really painted behind it.
+  `test/a11y.test.mjs` measures it from screenshots at every scroll position,
+  and again with `prefers-contrast: more`. The same file tabs through every
+  page and looks for the focus ring around each control, in the screenshot as
+  well as in the styles.
+- The favicon and the app icons are the wordmark in white on the blue tile it
+  was drawn on (`#1e25a4`), from the outlines of `assets/inter-700.ttf`. The
+  restyle did not recolour them.
+- `/admin` wears the same tokens (an ocean bar over a framed sheet). Only its
+  chrome was restyled; the editor, the attachment tray and the passkey dialog
+  behave as before.
 
 ### Content rules
 
@@ -220,10 +241,11 @@ card.**
 
 - `app/page.jsx` — the homepage: hero, services, how I work, contact
 - `app/service-icons.jsx` — the three service icons
-- `app/site.js` — name, headline, description, the palette, the `CONTACT` email link and the `LOCATION`
-- `app/site-header.jsx` — the glass header shared by the public pages
-- `app/globals.css` — the whole theme, including the solid fallbacks
-- `app/opengraph-image.jsx` — the social card: the wordmark and the headline on the field
+- `app/site.js` — name, headline, description, the two shared colours, the `CONTACT` email link and the `LOCATION`
+- `app/site-header.jsx` — the ocean header shared by the public pages
+- `app/globals.css` — the whole theme: tokens, type, bands, buttons
+- `app/opengraph-image.jsx` — the social card: the wordmark and the headline on the ocean
+- `assets/fonts/` — the self-hosted fonts and their licences
 - `app/signin/` — username/password sign-in (server action, revocable session cookie)
 - `app/admin/` — protected private notes editor and attachment tray
 - `app/api/notes/attachments/` — session-gated upload, download, and removal
