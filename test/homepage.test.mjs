@@ -2,19 +2,16 @@ import { access, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BRAND_COLOR,
-  BRAND_COLOR_DEEP,
-  BRAND_NAVY,
-  BRAND_NAVY_DEEP,
   CONTACT,
   DESCRIPTION,
   HEADLINE,
-  INK_COLOR,
   LOCATION,
   LOCATION_LINE,
+  OCEAN_COLOR,
   SITE_NAME,
   SITE_URL,
   THEME_COLOR,
+  WASH_COLOR,
 } from "../app/site.js";
 
 const siteSource = await readFile(new URL("../app/site.js", import.meta.url), "utf8");
@@ -426,44 +423,51 @@ test("there is no eagle, no signal and no trace of the old statement", async () 
   assert.ok(faviconSource.length < 3000, "the favicon is four letters, not a drawing");
 });
 
-test("glass is heavy by default, with solid fallbacks and no motion of its own", () => {
-  assert.match(stylesSource, /-webkit-backdrop-filter: var\(--glass-filter\);\s+backdrop-filter: var\(--glass-filter\);/);
-  // a real blur with boosted saturation, not a faint frost
-  const filter = stylesSource.match(/\n  --glass-filter: ([^;]+);/)?.[1] ?? "";
-  assert.ok(Number(filter.match(/blur\((\d+)px\)/)?.[1]) >= 24, `heavy blur, got "${filter}"`);
-  assert.ok(Number(filter.match(/saturate\((\d+)%\)/)?.[1]) >= 150, `saturation, got "${filter}"`);
-  // a luminous rim and a sheen on every pane
-  assert.match(stylesSource, /\n  --glass-rim: linear-gradient\(/);
-  assert.match(stylesSource, /\n  --glass-sheen:\s+radial-gradient\(/);
-  assert.match(stylesSource, /background: var\(--glass-rim\);/);
-
-  assert.match(
+test("there is no glass: squares, hairlines, and no motion of its own", () => {
+  // Nothing is blurred, shaded or lit: no backdrop filter, no gradient, no
+  // drop shadow, no glow. The previous design's panes are gone, not restyled.
+  assert.doesNotMatch(
     stylesSource,
-    /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/,
+    /backdrop-filter|blur\(|saturate\(|gradient\(|text-shadow|drop-shadow|mask(?:-image|-composite)?:/,
   );
-  const unsupported = stylesSource.match(
-    /@supports not \(\(backdrop-filter: blur\(1px\)\)[^{]*\{([\s\S]*?)\n\}\n/,
-  )?.[1];
-  const fallbackAlpha = Number(unsupported?.match(/--glass-fill: rgb\([\d ]+ \/ ([\d.]+)\);/)?.[1]);
-  assert.ok(fallbackAlpha >= 0.9, "without backdrop-filter the panes are close to solid");
+  assert.doesNotMatch(stylesSource, /--glass|--lit|--sheen|--rim|--scrim|--field\b/);
+  assert.doesNotMatch(stylesSource, /prefers-reduced-transparency/);
+  // The only shadows are flat insets: the autofill fill and the drop target's ring.
+  const shadows = [...stylesSource.matchAll(/box-shadow: ([^;]+);/g)].map((match) => match[1]);
+  assert.equal(shadows.length, 2);
+  for (const shadow of shadows) assert.match(shadow, /\binset\b/, `"${shadow}" should be a flat inset`);
 
-  const reduced = stylesSource.match(
-    /@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n\}\n/,
-  )?.[1];
-  assert.ok(reduced, "reduced-transparency block is present");
-  assert.match(reduced, /--glass-filter: none;/);
-  assert.match(reduced, /--glass-sheen: none;/);
-  assert.match(reduced, /--glass-fill: #[0-9a-f]{6};/);
+  // Squares: where a radius is written at all, it is zero, and the icons'
+  // rounded boxes are squared off.
+  const radii = [...stylesSource.matchAll(/border-radius: ([^;]+);/g)].map((match) => match[1]);
+  assert.ok(radii.length >= 6, "buttons, inputs and the dialog state their corners");
+  assert.deepEqual([...new Set(radii)], ["0"]);
+  assert.match(stylesSource, /\.serviceGlyph rect \{\n  rx: 0;\n\}/);
+  // A frame is a one-pixel hairline.
+  assert.match(stylesSource, /\.serviceIcon \{[^}]*border: 1px solid var\(--blue-3\);/);
+  assert.match(stylesSource, /\.signinPanel \{[^}]*border: 1px solid var\(--blue-3\);/);
+  assert.match(stylesSource, /\.step \{[^}]*border-top: 1px solid var\(--blue-3\);/);
 
-  // nothing is animated: no keyframes, so nothing loops and nothing enters on load
+  // Nothing is animated: no keyframes, so nothing loops and nothing enters on load.
   assert.equal(stylesSource.match(/@keyframes/g), null);
-  assert.doesNotMatch(stylesSource, /\banimation(?:-name)?:|infinite/);
-  // the light sweep on a card only runs for a pointer, and never with reduced motion
-  assert.match(
-    stylesSource,
-    /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{\s+\.service::after \{\s+transition:/,
+  assert.doesNotMatch(stylesSource, /\banimation(?:-[a-z]+)?:|infinite|scroll-timeline|view-timeline/);
+  // What does move is a colour under the pointer and a smooth scroll to a
+  // section, and both are written only for visitors who have not asked for less.
+  const motion = stylesSource.match(
+    /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}\n/,
   );
-  assert.equal(stylesSource.match(/\.service:hover::after/g)?.length, 1);
+  assert.ok(motion, "the motion block is present");
+  const atRest = stylesSource.replace(motion[0], "");
+  assert.doesNotMatch(atRest, /\btransition(?:-[a-z]+)?:/, "a transition outside the motion block");
+  assert.doesNotMatch(atRest, /scroll-behavior/, "smooth scrolling outside the motion block");
+  assert.doesNotMatch(atRest, /prefers-reduced-motion/, "one motion block, not several");
+  const transitions = [...motion[1].matchAll(/transition: ([^;]+);/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(transitions)].sort(), [
+    "background-color 0.12s var(--ease)",
+    "border-color 0.12s var(--ease)",
+  ]);
+  assert.match(stylesSource, /\n  --ease: cubic-bezier\(0\.37, 0, 0\.63, 1\);/);
+  assert.doesNotMatch(stylesSource, /\btransform:(?! translateY\(-50%\))/, "nothing is moved or scaled");
 });
 
 test("canonical and analytics stay on the public homepage", () => {
@@ -502,7 +506,7 @@ test("sign-in page exposes password and passkey authentication", () => {
   assert.match(signInPageSource, /\n\s+Home\n/);
 });
 
-// "#1e25a4" -> [30, 37, 164]
+// "#263fa9" -> [38, 63, 169]
 function channels(hex) {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 }
@@ -520,135 +524,271 @@ function contrast(first, second) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test("the palette is one navy and one orange, the same everywhere it is written", () => {
-  // The four colours shared with the 1800cashforcars site, exactly.
-  assert.equal(BRAND_NAVY, "#1e25a4");
-  assert.equal(BRAND_NAVY_DEEP, "#171d84");
-  assert.equal(BRAND_COLOR, "#e16633");
-  assert.equal(BRAND_COLOR_DEEP, "#c14a22");
+// The design's colours, as the stylesheet has to hold them.
+const TOKENS = {
+  "--wash": "#fefefe",
+  "--ink": "#060606",
+  "--ink2": "#4d4d4d",
+  "--ocean": "#263fa9",
+  "--blue-1": "#f1f3f9",
+  "--blue-2": "#e0e3f2",
+  "--blue-3": "#c2c9e6",
+  "--blue-4": "#929fd3",
+  "--blue-8": "#1e3180",
+  "--blue-9": "#162358",
+  "--n-3": "#e0e0e0",
+  "--n-6": "#767676",
+  "--error": "#b42318",
+};
 
-  // The stylesheet holds them as channels, and they are the same colours.
-  for (const [property, hex] of [
-    ["--navy", BRAND_NAVY],
-    ["--navy-deep", BRAND_NAVY_DEEP],
-    ["--orange", BRAND_COLOR],
-    ["--orange-deep", BRAND_COLOR_DEEP],
-  ]) {
-    assert.ok(
-      stylesSource.includes(`\n  ${property}: ${channels(hex).join(" ")};`),
-      `${property} in the stylesheet should be ${hex}`,
-    );
+test("the palette is the wash, the ocean and its steps, the same everywhere it is written", () => {
+  // Every token, exactly, and site.js holds the same two it shares.
+  for (const [name, hex] of Object.entries(TOKENS)) {
+    assert.ok(stylesSource.includes(`\n  ${name}: ${hex};`), `${name} in the stylesheet should be ${hex}`);
   }
+  assert.equal(OCEAN_COLOR, TOKENS["--ocean"]);
+  assert.equal(WASH_COLOR, TOKENS["--wash"]);
 
-  // The focus ring is the orange. A surface that carries type is its darker
-  // step, under white type: white on the orange itself misses AA.
-  assert.match(stylesSource, /\n  --focus: rgb\(var\(--orange\)\);/);
-  assert.match(stylesSource, /\n  --lit: rgb\(var\(--orange-deep\)\);/);
-  assert.match(stylesSource, /\n  --ink-on-lit: #ffffff;/);
-  assert.ok(contrast("#ffffff", BRAND_COLOR) < 4.5, "white on the orange misses AA");
-  assert.ok(contrast("#ffffff", BRAND_COLOR_DEEP) >= 4.5, "white on the darker orange meets AA");
-  // The ring has to stand out from the field it is seated in.
-  assert.ok(contrast(BRAND_COLOR, THEME_COLOR) >= 3, "the focus ring shows on the field");
-  assert.ok(stylesSource.includes(`\n  --ink: ${INK_COLOR};`));
-  assert.ok(contrast(INK_COLOR, THEME_COLOR) >= 7, "white type on the field passes AAA");
-  assert.ok(
-    faviconSource.includes(`fill="${BRAND_NAVY}"`),
-    "the favicon tile should be the navy",
-  );
-
-  // No hue from outside the pair: every tint reads one of the palette's
-  // properties, or is white or black.
-  assert.doesNotMatch(stylesSource, /--(cobalt|electric|violet|teal|ember|rose|night)\b/);
-  const hues = new Set(
-    [...stylesSource.matchAll(/rgb\(var\(--([a-z-]+)\)/g)].map((match) => match[1]),
-  );
-  assert.deepEqual([...hues].sort(), ["navy", "navy-deep", "orange", "orange-deep"]);
-  const literals = [...stylesSource.matchAll(/rgb\((\d+ \d+ \d+)(?= \/|\))/g)]
-    .map((match) => match[1])
-    .filter((value) => !["255 255 255", "0 0 0"].includes(value));
-  // The no-backdrop-filter fallback restates --navy; nothing else is written
-  // as a bare colour.
-  assert.deepEqual([...new Set(literals)], [channels(BRAND_NAVY).join(" ")]);
-  // Hex colours: the pair, white and black, the two tints of white used for
-  // quieter type, the error colour, and the greys of the print sheet.
+  // No colour from outside the set is written anywhere in the stylesheet. (The
+  // print sheet reuses three of them.)
   const hexes = new Set(
-    [...stylesSource.matchAll(/#[0-9a-f]{3,8}\b/gi)]
-      .map((match) => match[0].toLowerCase())
-      // "#000" (the opaque part of a mask) is "#000000"
-      .map((hex) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join("")}` : hex)),
+    [...stylesSource.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((match) => match[0].toLowerCase()),
   );
+  assert.deepEqual([...hexes].sort(), Object.values(TOKENS).sort());
+  // One bare colour: the ink, thinned, behind the passkey dialog.
   assert.deepEqual(
-    [...hexes].sort(),
-    [
-      BRAND_NAVY,
-      BRAND_NAVY_DEEP,
-      BRAND_COLOR,
-      BRAND_COLOR_DEEP,
-      "#ffffff",
-      "#000000",
-      "#d9daf0", // --ink-muted
-      "#bcbee4", // --ink-placeholder
-      "#ffb8be", // --danger
-      "#222222", // print
-      "#999999", // print
-    ].sort(),
+    [...stylesSource.matchAll(/rgba?\(([^)]*)\)/g)].map((match) => match[1]),
+    ["6 6 6 / 0.6"],
+  );
+  assert.doesNotMatch(stylesSource, /\bhsla?\(|\boklch\(|color-mix\(/);
+
+  // The previous design is gone: no orange, no navy field, under any name.
+  assert.doesNotMatch(stylesSource, /e16633|c14a22|1e25a4|171d84/i);
+  assert.doesNotMatch(stylesSource, /--(?:orange|navy|danger|ink-muted|ink-on-lit)\b/);
+  assert.doesNotMatch(stylesSource, /225 102 51|193 74 34|30 37 164|23 29 132/);
+  assert.doesNotMatch(siteSource, /BRAND_|INK_COLOR/, "the old palette's constants are gone");
+  assert.doesNotMatch(siteSource, /e16633|c14a22|1e25a4|171d84/i);
+  assert.deepEqual(
+    [...siteSource.matchAll(/#[0-9a-f]{6}\b/gi)].map((match) => match[0]),
+    [OCEAN_COLOR, WASH_COLOR],
   );
 
-  // The social card takes every colour from site.js.
-  for (const name of ["THEME_COLOR", "BRAND_COLOR", "INK_COLOR"]) {
+  // Light only: no second palette for a dark scheme.
+  assert.match(stylesSource, /\n  color-scheme: light;/);
+  assert.doesNotMatch(stylesSource, /prefers-color-scheme|color-scheme: dark|light-dark\(/);
+
+  // Type. White lives only on the ocean or a darker blue; on the wash and in
+  // the soft well it is the ink or the second ink. Every pairing the
+  // stylesheet makes meets WCAG AA for body text.
+  const pairs = [
+    ["--wash", "--ocean", "type on the ocean bands, and a primary button"],
+    ["--blue-2", "--ocean", "quiet type on the ocean bands"],
+    ["--wash", "--blue-8", "a primary button under the pointer"],
+    ["--wash", "--blue-9", "a primary button, pressed"],
+    ["--ink", "--wash", "headings"],
+    ["--ink", "--blue-1", "headings in the well"],
+    ["--ink2", "--wash", "body"],
+    ["--ink2", "--blue-1", "body in the well"],
+    ["--ocean", "--wash", "a wash button, an outline button, a link"],
+    ["--ocean", "--blue-1", "the step numbers in the well"],
+    ["--ocean", "--blue-2", "a wash or outline button under the pointer"],
+    ["--ocean", "--blue-3", "a wash or outline button, pressed"],
+    ["--error", "--wash", "a form error"],
+  ];
+  for (const [ink, ground, what] of pairs) {
+    const ratio = contrast(TOKENS[ink], TOKENS[ground]);
+    assert.ok(ratio >= 4.5, `${what}: ${ink} on ${ground} is ${ratio.toFixed(2)}:1`);
+  }
+  // --blue-4 is too faint for type on the ocean, so it never carries any.
+  assert.ok(contrast(TOKENS["--blue-4"], TOKENS["--ocean"]) < 4.5);
+  assert.doesNotMatch(stylesSource, /(?:^|[\s;{])color: var\(--blue-4\)/);
+  // The edge of an input has to show against the page.
+  assert.ok(contrast(TOKENS["--n-6"], TOKENS["--wash"]) >= 3);
+  assert.match(stylesSource, /\.signinField input \{[^}]*border: 1px solid var\(--n-6\);/);
+
+  // The favicon is the mark as it was drawn, white on its own blue tile: the
+  // restyle gives the logo no new colour.
+  assert.deepEqual(
+    [...faviconSource.matchAll(/fill="([^"]+)"/g)].map((match) => match[1]),
+    ["#1e25a4", "#ffffff"],
+  );
+
+  // The social card takes its colours from site.js.
+  for (const name of ["THEME_COLOR", "WASH_COLOR"]) {
     assert.match(opengraphSource, new RegExp(`\\b${name}\\b`));
   }
   assert.doesNotMatch(opengraphSource, /#[0-9a-f]{3,8}\b|rgba?\(\d/i);
+  assert.doesNotMatch(opengraphSource, /BRAND_|INK_COLOR/);
 });
 
-test("the field is plain: one dark blue, with nothing painted on it", () => {
-  // The field is the darker navy, and the page and the body are that and only that.
-  assert.equal(THEME_COLOR, BRAND_NAVY_DEEP);
-  assert.match(siteSource, /export const THEME_COLOR = BRAND_NAVY_DEEP;/);
-  assert.match(stylesSource, /\n  --field: rgb\(var\(--navy-deep\)\);/);
-  assert.match(stylesSource, /\nbody \{\n  margin: 0;\n  background: var\(--field\);/);
+test("the page is the wash, between ocean bands that swap a control's colours once", () => {
+  assert.match(stylesSource, /\nbody \{\n  margin: 0;\n  background: var\(--wash\);/);
+  assert.match(stylesSource, /\n\.page \{[^}]*\n  background: var\(--wash\);\n\}/);
+  assert.match(stylesSource, /\n\.notesPage \{[^}]*\n  background: var\(--wash\);/);
+
+  // The ocean bands, and only these: the header, the hero, the closing
+  // contact band, the footer, and the bar of the private page.
+  const bands = stylesSource.match(
+    /\n\.siteHeader,\n\.pageHome \.hero,\n\.contact,\n\.siteFooter,\n\.notesHeader \{\n([^}]*)\}/,
+  )?.[1];
+  assert.ok(bands, "the ocean bands are one rule");
+  assert.match(bands, /\n  background: var\(--ocean\);\n  color: var\(--wash\);\n$/);
+  // Besides the bands, the ocean fills two things: what the browser shows past
+  // either end of the page, and the tag on an attached PDF.
+  assert.equal(stylesSource.match(/background(?:-color)?: var\(--ocean\);/g)?.length, 3);
+  assert.match(stylesSource, /\.notesAttachmentKind \{[^}]*background: var\(--ocean\);/);
+  // Inside a band a button is the wash button, and the ring is the wash: an
+  // ocean ring would not show on the ocean.
+  for (const line of [
+    "--focus: var(--wash);",
+    "--btn-fill: var(--wash);",
+    "--btn-ink: var(--ocean);",
+    "--btn-hover: var(--blue-2);",
+  ]) {
+    assert.ok(bands.includes(`  ${line}\n`), `an ocean band sets ${line}`);
+  }
+  // On the wash a button is the primary, and the ring is the ocean.
+  const onWash = stylesSource.match(/\n:root,\n\.passkeyDialog \{\n([^}]*)\}/)?.[1];
+  assert.ok(onWash, "the wash defaults are one rule");
+  for (const line of [
+    "--focus: var(--ocean);",
+    "--btn-fill: var(--ocean);",
+    "--btn-ink: var(--wash);",
+    "--btn-hover: var(--blue-8);",
+    "--btn-active: var(--blue-9);",
+  ]) {
+    assert.ok(onWash.includes(`  ${line}\n`), `the wash sets ${line}`);
+  }
+  // The ring: two pixels, sharp, clear of the control.
   assert.match(
     stylesSource,
-    /\n\.page,\n\.notesPage \{\n  position: relative;\n  isolation: isolate;\n  background: var\(--field\);\n\}/,
+    /\n:focus-visible \{\n  outline: 2px solid var\(--focus\);\n  outline-offset: 2px;\n\}/,
   );
-  // No section or page draws a layer of its own behind its content: the orbs
-  // and washes were pseudo-elements of these.
-  assert.doesNotMatch(
+  assert.ok(contrast(TOKENS["--ocean"], TOKENS["--wash"]) >= 3, "the ring shows on the wash");
+  // Two things take focus without a ring of their own: the dialog, which hands
+  // focus to what is inside it, and the editor, whose sheet shows it instead.
+  assert.equal(stylesSource.match(/outline: (?:none|0);/g)?.length, 2);
+  assert.match(stylesSource, /\.passkeyDialog \{[^}]*outline: none;/);
+  assert.match(stylesSource, /\.notesEditor \{[^}]*outline: none;/);
+  assert.match(
     stylesSource,
-    /\.(?:page|pageHome|pageSolo|notesPage|home|hero|band|services|process|contact|siteFooter)\b[^{,;]*::(?:before|after)/,
+    /\.notesWorkspace:focus-within \{\n  border-color: var\(--ocean\);\n\}/,
   );
-  assert.doesNotMatch(stylesSource, /--orb|--bleed|--stage-mask|mask-image/);
-  // A radial gradient is light on a pane (its sheen) or on an icon's lens,
-  // never on the field.
-  const radials = stylesSource.match(/radial-gradient\(/g)?.length;
-  assert.equal(radials, 3, "two in --glass-sheen and one in .serviceIcon");
-  assert.match(stylesSource, /\.serviceIcon \{[^}]*radial-gradient\(/);
+
+  // The well under "How I work" is the soft blue.
+  assert.match(stylesSource, /\n\.process \{\n  background: var\(--blue-1\);\n\}/);
+
+  // Nothing is drawn behind the content: no picture, and no layer but the
+  // footer's rule.
+  assert.doesNotMatch(stylesSource, /url\(/);
+  assert.deepEqual(
+    [...stylesSource.matchAll(/\n([^\n{}]*)::(?:before|after)[^{]*\{/g)].map((match) => match[1].trim()),
+    [".siteFooter", ".signinDivider"],
+  );
 });
 
-test("manifest, theme-color and the stylesheet share one dark blue background color", () => {
-  // the 1800 navy's darker step, exactly: a dark blue, not black
-  assert.equal(THEME_COLOR, "#171d84");
+test("the type is three families served from this site, never from a font CDN", async () => {
+  // The layout loads local files, and hands each family to the stylesheet.
+  assert.match(layoutSource, /from "next\/font\/local"/);
+  assert.doesNotMatch(layoutSource, /next\/font\/google/);
+  const files = [...layoutSource.matchAll(/path: "\.\.\/(assets\/fonts\/[^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(files, [
+    "assets/fonts/funnel-display-latin-400-normal.woff2",
+    "assets/fonts/funnel-display-latin-500-normal.woff2",
+    "assets/fonts/inter-latin-400-normal.woff2",
+    "assets/fonts/inter-latin-500-normal.woff2",
+    "assets/fonts/inter-latin-700-normal.woff2",
+    "assets/fonts/ibm-plex-mono-latin-400-normal.woff2",
+    "assets/fonts/ibm-plex-mono-latin-500-normal.woff2",
+  ]);
+  for (const file of files) {
+    const bytes = await readFile(new URL(`../${file}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString("latin1"), "wOF2", `${file} should be a WOFF2 font`);
+  }
+  // Each family ships with its licence.
+  const shipped = await readdir(new URL("../assets/fonts", import.meta.url));
+  for (const licence of ["LICENSE-funnel-display.txt", "LICENSE-inter.txt", "LICENSE-ibm-plex-mono.txt"]) {
+    assert.ok(shipped.includes(licence), `${licence} should sit beside the fonts`);
+  }
+  for (const variable of ["--font-display", "--font-text", "--font-code"]) {
+    assert.ok(layoutSource.includes(`variable: "${variable}"`), `the layout sets ${variable}`);
+    assert.ok(stylesSource.includes(`var(${variable})`), `the stylesheet reads ${variable}`);
+  }
+  assert.match(stylesSource, /\nh1,\nh2,\nh3 \{\n  font-family: var\(--font-stack-display\);\n\}/);
+  assert.match(stylesSource, /\n  font-family: var\(--font-stack-text\);/);
+  assert.match(stylesSource, /\.siteFooter \{[^}]*font-family: var\(--font-stack-code\);/);
+  // The line under the consultant line is body type, at normal tracking.
+  assert.match(
+    stylesSource,
+    /\.heroLocation \{\n  margin: 4px 0 0;\n  color: var\(--blue-2\);\n\}/,
+  );
+  // No faux bold or slanted type, and the display face is never italic.
+  assert.match(stylesSource, /\n  font-synthesis: none;/);
+  assert.doesNotMatch(stylesSource, /font-style: italic|text-transform: uppercase/);
+
+  // No page, and no source file, reaches for a font host. The policy would
+  // refuse it anyway: font-src is 'self'.
+  const sources = await textFilesUnder(new URL("../app", import.meta.url).pathname);
+  for (const [path, contents] of [
+    ...sources,
+    ["homepage", prerenderedHome],
+    ["sign-in", prerenderedSignIn],
+    ["404", prerenderedNotFound],
+  ]) {
+    assert.doesNotMatch(contents, /fonts\.googleapis|fonts\.gstatic|use\.typekit|boat\.dev/i, `${path} names a font host`);
+  }
+  // The display and text faces are preloaded on the pages people land on, and
+  // every font a page asks for comes from this site's own build.
+  for (const [name, html, least] of [
+    ["homepage", prerenderedHome, 2],
+    ["sign-in", prerenderedSignIn, 2],
+    ["404", prerenderedNotFound, 0],
+  ]) {
+    const fonts = [...html.matchAll(/<link\b[^>]*\bas="font"[^>]*>/g)].map(
+      (match) => match[0].match(/href="([^"]+)"/)?.[1],
+    );
+    assert.ok(fonts.length >= least, `${name} should preload its display and text faces`);
+    for (const href of fonts) {
+      assert.match(href, /^\/_next\/static\/media\/[^/]+\.woff2$/, `${name} loads a font from elsewhere`);
+    }
+  }
+
+  // The social card sets the headline in the display face, from a file here.
+  assert.match(opengraphSource, /assets\/fonts\/funnel-display-latin-500-normal\.woff"/);
+  assert.match(opengraphSource, /fontFamily: "Funnel Display"/);
+});
+
+test("manifest, theme-color and the stylesheet share one ocean blue", () => {
+  // The spec's ocean, exactly: a deep blue, not black and not the old navy.
+  assert.equal(THEME_COLOR, "#263fa9");
+  assert.equal(THEME_COLOR, OCEAN_COLOR);
+  assert.match(siteSource, /export const THEME_COLOR = OCEAN_COLOR;/);
   const [red, green, blue] = channels(THEME_COLOR);
-  assert.ok(red < 0x20 && green < 0x20, `${THEME_COLOR} should be dark`);
-  assert.ok(blue >= 0x80 && blue > 4 * red && blue > 4 * green, `${THEME_COLOR} should be blue`);
+  assert.ok(blue >= 0x80 && blue > 2 * red && blue > 2 * green, `${THEME_COLOR} should be blue`);
   assert.equal(prerenderedManifest.background_color, THEME_COLOR);
   assert.equal(prerenderedManifest.theme_color, THEME_COLOR);
-  assert.ok(
-    prerenderedHome.includes(`<meta name="theme-color" content="${THEME_COLOR}"/>`),
-  );
-  assert.ok(stylesSource.includes(`--navy-deep: ${channels(THEME_COLOR).join(" ")};`));
-  assert.match(stylesSource, /\n  --field: rgb\(var\(--navy-deep\)\);/);
-  assert.match(stylesSource, /color-scheme: dark;/);
-  // the page runs under the iOS status bar, whose text has to be white
+  for (const html of [prerenderedHome, prerenderedSignIn, prerenderedNotFound]) {
+    assert.ok(html.includes(`<meta name="theme-color" content="${THEME_COLOR}"/>`));
+  }
+  assert.ok(stylesSource.includes(`\n  --ocean: ${THEME_COLOR};`));
+  // The header is the ocean and runs under the iOS status bar, whose text has
+  // to be white.
   assert.match(layoutSource, /statusBarStyle: "black-translucent"/);
   assert.ok(
     prerenderedHome.includes(
       '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>',
     ),
   );
-  // the social card is drawn on the same color, and says so
+  assert.ok(contrast("#ffffff", THEME_COLOR) >= 7, "white status bar text on the ocean");
+  // Past either end of the page the browser shows the same blue.
+  assert.match(stylesSource, /\n  background: var\(--ocean\);\n  color: var\(--ink\);/);
+  // The social card is drawn on the same colour, with the same words.
   assert.match(opengraphSource, /backgroundColor: THEME_COLOR/);
+  assert.match(opengraphSource, /color: WASH_COLOR/);
   assert.match(opengraphSource, /export const alt = `[^`]*\$\{HEADLINE\}[^`]*plain dark blue background`/);
+  assert.match(opengraphSource, /const LINES = \["Websites, search", "and ads that", "bring customers"\];/);
   assert.ok(
     prerenderedManifest.icons.some(
       (icon) => icon.src === "/icon-512-maskable.png" && icon.purpose === "maskable",

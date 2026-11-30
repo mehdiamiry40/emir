@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { BRAND_COLOR, HEADLINE, INK_COLOR, SITE_NAME, THEME_COLOR } from "./site";
+import { HEADLINE, SITE_NAME, THEME_COLOR, WASH_COLOR } from "./site";
 
 export const alt = `The EMIR wordmark and the statement ${HEADLINE}, in white on a plain dark blue background`;
 export const size = { width: 1200, height: 630 };
@@ -16,7 +16,12 @@ if (LINES.join(" ") !== HEADLINE) {
 }
 
 export default async function OpengraphImage() {
-  const font = await readFile(join(process.cwd(), "assets/inter-700.ttf"));
+  // The wordmark is Inter, as it is in the header and the favicon. The headline
+  // is the display face. The card renderer reads .ttf and .woff, not .woff2.
+  const [wordmarkFont, displayFont] = await Promise.all([
+    readFile(join(process.cwd(), "assets/inter-700.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/funnel-display-latin-500-normal.woff")),
+  ]);
 
   return new ImageResponse(
     (
@@ -27,20 +32,21 @@ export default async function OpengraphImage() {
           height: "100%",
           display: "flex",
           backgroundColor: THEME_COLOR,
-          color: INK_COLOR,
-          fontFamily: "Inter",
+          color: WASH_COLOR,
+          fontFamily: "Funnel Display",
           overflow: "hidden",
         }}
       >
         <div
           style={{
             position: "absolute",
-            top: 62,
+            top: 64,
             left: MARGIN,
             display: "flex",
-            fontSize: 40,
+            fontFamily: "Inter",
+            fontSize: 44,
             fontWeight: 700,
-            letterSpacing: 0.8,
+            letterSpacing: 1.76,
           }}
         >
           {SITE_NAME}
@@ -49,39 +55,21 @@ export default async function OpengraphImage() {
         <div
           style={{
             position: "absolute",
-            bottom: 66,
+            bottom: 72,
             left: MARGIN,
             display: "flex",
             flexDirection: "column",
+            fontSize: 104,
+            fontWeight: 500,
+            letterSpacing: -3.12,
+            lineHeight: 1.1,
           }}
         >
-          {/* The one accent: a short rule in the orange. */}
-          <div
-            style={{
-              width: 104,
-              height: 10,
-              display: "flex",
-              marginBottom: 34,
-              borderRadius: 5,
-              background: BRAND_COLOR,
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              fontSize: 108,
-              fontWeight: 700,
-              letterSpacing: -5,
-              lineHeight: 1,
-            }}
-          >
-            {LINES.map((line) => (
-              <div key={line} style={{ display: "flex" }}>
-                {line}
-              </div>
-            ))}
-          </div>
+          {LINES.map((line) => (
+            <div key={line} style={{ display: "flex" }}>
+              {line}
+            </div>
+          ))}
         </div>
       </div>
     ),
@@ -90,8 +78,14 @@ export default async function OpengraphImage() {
       fonts: [
         {
           name: "Inter",
-          data: font,
+          data: wordmarkFont,
           weight: 700,
+          style: "normal",
+        },
+        {
+          name: "Funnel Display",
+          data: displayFont,
+          weight: 500,
           style: "normal",
         },
       ],

@@ -8,6 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import { OCEAN_COLOR, WASH_COLOR } from "../app/site.js";
 
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const nextBin = fileURLToPath(
@@ -71,6 +72,41 @@ async function startServer() {
   throw new Error(`Timed out waiting for next start:\n${output}`);
 }
 
+// "#263fa9" as the browser reports a computed colour: "rgb(38, 63, 169)".
+function computed(hex) {
+  return `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
+}
+
+const stylesSource = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+
+// A colour token, read from the stylesheet, as a computed colour.
+function token(name) {
+  const hex = stylesSource.match(new RegExp(`\\n  ${name}: (#[0-9a-f]{6});`))?.[1];
+  assert.ok(hex, `${name} should be a colour in the stylesheet`);
+  return computed(hex);
+}
+
+const OCEAN = computed(OCEAN_COLOR);
+const WASH = computed(WASH_COLOR);
+const BLUE_2 = token("--blue-2");
+const BLUE_8 = token("--blue-8");
+
+// WCAG contrast ratio between two computed colours.
+function contrast(first, second) {
+  const luminance = (colour) => {
+    const [red, green, blue] = colour
+      .match(/[\d.]+/g)
+      .slice(0, 3)
+      .map((value) => {
+        const c = Number(value) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 test("homepage, sign-in and 404 have no WCAG A/AA axe violations", async (t) => {
   const { server, url } = await startServer();
   t.after(async () => {
@@ -108,6 +144,18 @@ test("homepage, sign-in and 404 have no WCAG A/AA axe violations", async (t) => 
         [],
         `${path} (${scheme}) should have no axe violations: ${JSON.stringify(violations)}`,
       );
+
+      // Light only: a visitor's dark scheme does not swap the palette. The
+      // page stays the wash under the ocean header.
+      assert.deepEqual(
+        await page.evaluate(() =>
+          ["body", ".page", ".siteHeader"].map(
+            (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor,
+          ),
+        ),
+        [WASH, WASH, OCEAN],
+        `${path} (${scheme}) should keep the light palette`,
+      );
     }
   }
 });
@@ -115,8 +163,6 @@ test("homepage, sign-in and 404 have no WCAG A/AA axe violations", async (t) => 
 // Runs in the page: every visible run of text, with its colour and position.
 function collectTextRuns() {
   const runs = [];
-  const bar = document.querySelector(".siteHeader");
-  const barRect = bar?.getBoundingClientRect();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -129,24 +175,14 @@ function collectTextRuns() {
     if (style.visibility === "hidden" || style.display === "none") continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    // Text sliding under the sticky header is covered by it: only the part
-    // that is still showing below the bar has to be readable.
-    const underBar = bar && !bar.contains(element);
     const rects = [...range.getClientRects()]
-      .map((rect) => {
-        const top =
-          underBar && rect.left < barRect.right && rect.right > barRect.left
-            ? Math.max(rect.top, barRect.bottom)
-            : rect.top;
-        return { left: rect.left, top, width: rect.width, height: rect.bottom - top };
-      })
       .filter(
         (rect) =>
           rect.width > 1 &&
           rect.height > 1 &&
-          rect.top + rect.height > 0 &&
+          rect.bottom > 0 &&
           rect.top < window.innerHeight &&
-          rect.left + rect.width > 0 &&
+          rect.right > 0 &&
           rect.left < window.innerWidth,
       )
       .map((rect) => [rect.left, rect.top, rect.width, rect.height]);
@@ -224,27 +260,13 @@ const HIDE_TEXT = `
   .chevron { stroke: transparent !important; }
 `;
 
-const stylesSource = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-// What a browser without backdrop-filter gets: the stylesheet's own fallback
-// block, forced on, with every blur switched off.
-const unsupportedBlock = stylesSource.match(
-  /@supports not \(\(backdrop-filter: blur\(1px\)\)[^{]*\{([\s\S]*?)\n\}\n/,
-)?.[1];
-const NO_BACKDROP_FILTER = `${unsupportedBlock}
-  *, *::before, *::after {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-`;
-
-test("text keeps WCAG AA contrast on the field and through the glass", async (t) => {
-  // axe cannot see through a gradient, a backdrop blur or a translucent panel:
-  // it files that text as "incomplete" instead of checking it. So measure it.
-  // Read each run's colour, hide the text, and compare against what is really
-  // painted behind it, at every scroll position, so each pane is measured with
-  // its sheen and its rim, and the sticky header over everything it can cover:
-  // the white headline, the orange call to action and every pane.
-  assert.ok(unsupportedBlock, "the stylesheet has a fallback for no backdrop-filter");
+test("text keeps WCAG AA contrast on the wash, in the well and on the ocean bands", async (t) => {
+  // Measure it instead of trusting the tokens: read each run's colour, hide
+  // the text, and compare against what is really painted behind it, at every
+  // scroll position, so each line is measured on the band it actually sits
+  // on: wash type on the ocean, the inks on the wash and in the well, ocean
+  // type on a wash button, the placeholder in an input. It is measured again
+  // for a visitor who asks for more contrast.
   const { server, url } = await startServer();
   t.after(async () => {
     server.kill();
@@ -259,9 +281,9 @@ test("text keeps WCAG AA contrast on the field and through the glass", async (t)
   const context = await browser.newContext();
   const page = await context.newPage();
   const reader = await context.newPage();
-  // prefers-reduced-transparency has no Playwright switch, so media features
-  // are set over the DevTools protocol.
-  const transparency = await context.newCDPSession(page);
+  // prefers-contrast has no Playwright switch that reaches "more" here, so
+  // media features are set over the DevTools protocol.
+  const media = await context.newCDPSession(page);
 
   const failures = [];
   let measured = 0;
@@ -305,13 +327,12 @@ test("text keeps WCAG AA contrast on the field and through the glass", async (t)
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-    // The solid panes used when blur is unwanted or unavailable have to pass too.
-    for (const mode of ["glass", "reduced transparency", "no backdrop-filter"]) {
-      await transparency.send("Emulation.setEmulatedMedia", {
+    for (const mode of ["default", "more contrast"]) {
+      await media.send("Emulation.setEmulatedMedia", {
         features: [
           {
-            name: "prefers-reduced-transparency",
-            value: mode === "reduced transparency" ? "reduce" : "no-preference",
+            name: "prefers-contrast",
+            value: mode === "more contrast" ? "more" : "no-preference",
           },
           // No smooth scrolling or transitions: every capture is of a page at rest.
           { name: "prefers-reduced-motion", value: "reduce" },
@@ -321,12 +342,14 @@ test("text keeps WCAG AA contrast on the field and through the glass", async (t)
         await page.goto(`${url}${path}`, { waitUntil: "load" });
         // the type is measured where the real font puts it
         await page.evaluate(() => document.fonts.ready);
-        if (mode === "no backdrop-filter") {
-          await page.addStyleTag({ content: NO_BACKDROP_FILTER });
-        }
       };
 
       await open("/");
+      assert.equal(
+        await page.evaluate(() => matchMedia("(prefers-contrast: more)").matches),
+        mode === "more contrast",
+        `${mode}: the contrast preference should be emulated`,
+      );
       const maxScroll = await page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight,
       );
@@ -348,4 +371,286 @@ test("text keeps WCAG AA contrast on the field and through the glass", async (t)
   );
   assert.ok(measured > 300, `expected to measure the page's text, measured ${measured} runs`);
   assert.deepEqual(failures, [], "every run of text should meet WCAG AA against its real background");
+});
+
+// Runs in the page: the focused control, the ring it shows, and the surface
+// that ring is drawn on.
+function describeFocus() {
+  const element = document.activeElement;
+  if (!element || element === document.body || element === document.documentElement) return null;
+  const style = getComputedStyle(element);
+  let ground = "rgba(0, 0, 0, 0)";
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const fill = getComputedStyle(parent).backgroundColor;
+    if (fill !== "rgba(0, 0, 0, 0)") {
+      ground = fill;
+      break;
+    }
+  }
+  const rect = element.getBoundingClientRect();
+  return {
+    name:
+      element.getAttribute("aria-label") ||
+      element.getAttribute("name") ||
+      element.textContent.trim(),
+    focusVisible: element.matches(":focus-visible"),
+    style: style.outlineStyle,
+    width: parseFloat(style.outlineWidth),
+    offset: parseFloat(style.outlineOffset),
+    ring: style.outlineColor,
+    ground,
+    rect: [rect.left, rect.top, rect.width, rect.height],
+    onScreen:
+      rect.top >= 0 &&
+      rect.left >= 0 &&
+      rect.bottom <= window.innerHeight &&
+      rect.right <= window.innerWidth,
+  };
+}
+
+// Runs in a blank page: the colours of the given pixels of a screenshot.
+async function pixelsAt({ png, points }) {
+  const bitmap = await createImageBitmap(
+    await (await fetch(`data:image/png;base64,${png}`)).blob(),
+  );
+  const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+  context.drawImage(bitmap, 0, 0);
+  return points.map(([x, y]) => {
+    const [red, green, blue] = context.getImageData(x, y, 1, 1).data;
+    return `rgb(${red}, ${green}, ${blue})`;
+  });
+}
+
+test("every control is reached by keyboard and shows a sharp focus ring", async (t) => {
+  // Tab through each page. Every stop has to show the ring: two solid pixels,
+  // clear of the control, in the ocean on the wash and in the wash on the
+  // ocean, where an ocean ring would vanish. The ring is then looked for in a
+  // screenshot, so one that is clipped or painted over fails too.
+  const { server, url } = await startServer();
+  t.after(async () => {
+    server.kill();
+    await once(server, "exit").catch(() => {});
+  });
+
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+  });
+  t.after(() => browser.close());
+
+  // Reduced motion, so a control scrolled into view is there at once.
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const reader = await context.newPage();
+
+  const expected = {
+    "/": (wide) =>
+      wide
+        ? ["EMIR", "Services", "How I work", "Contact", "Sign in", "Get in touch", "mehdi@emir.com.au"]
+        : ["EMIR", "Sign in", "Get in touch", "mehdi@emir.com.au"],
+    "/signin": () => [
+      "EMIR",
+      "Home",
+      "username",
+      "password",
+      "Show password",
+      "Sign in",
+      "Sign in with passkey",
+    ],
+    "/this-page-has-flown-away": () => ["EMIR", "Back to the homepage"],
+  };
+
+  for (const viewport of [
+    { label: "desktop", width: 1280, height: 720 },
+    { label: "mobile", width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    for (const [path, names] of Object.entries(expected)) {
+      await page.goto(`${url}${path}`, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+
+      // Go once round the page. The sign-in form takes focus on load, so the
+      // round can start in the middle and pass through the browser's own
+      // chrome on its way back to the top.
+      const want = names(viewport.width >= 480);
+      const stops = [];
+      for (let press = 0; press < want.length + 6; press += 1) {
+        await page.keyboard.press("Tab");
+        const stop = await page.evaluate(describeFocus);
+        if (!stop) continue;
+        if (stops.some((seen) => seen.name === stop.name)) break;
+        const label = `${path} ${viewport.label}: "${stop.name}"`;
+
+        assert.equal(stop.focusVisible, true, `${label} should match :focus-visible`);
+        assert.equal(stop.onScreen, true, `${label} should be scrolled into view`);
+        assert.equal(stop.style, "solid", `${label} should show a solid ring`);
+        assert.ok(stop.width >= 2, `${label} should show a ring of two pixels, got ${stop.width}`);
+        assert.ok(stop.offset >= 0, `${label}'s ring should sit outside the control`);
+        // The ring is the opposite of the surface it is drawn on.
+        assert.equal(
+          stop.ring,
+          stop.ground === OCEAN ? WASH : OCEAN,
+          `${label} on ${stop.ground} should show the right ring`,
+        );
+        assert.ok(
+          contrast(stop.ring, stop.ground) >= 3,
+          `${label}: the ring is ${contrast(stop.ring, stop.ground).toFixed(2)}:1 against its surface`,
+        );
+
+        // And it is really painted: one pixel inside the ring, at the middle
+        // of the control's left edge and of its top edge.
+        const [left, top, width, height] = stop.rect;
+        const reach = stop.offset + 1;
+        const points = [
+          [Math.floor(left - reach), Math.floor(top + height / 2)],
+          [Math.floor(left + width / 2), Math.floor(top - reach)],
+        ];
+        const png = (await page.screenshot()).toString("base64");
+        assert.deepEqual(
+          await reader.evaluate(pixelsAt, { png, points }),
+          [stop.ring, stop.ring],
+          `${label}: the ring should be painted around the control`,
+        );
+        stops.push(stop);
+      }
+
+      // The same round, read from the top of the page.
+      const round = stops.map((stop) => stop.name);
+      const top = Math.max(0, round.indexOf(want[0]));
+      assert.deepEqual(
+        [...round.slice(top), ...round.slice(0, top)],
+        want,
+        `${path} ${viewport.label}: the keyboard should reach every control, in order`,
+      );
+    }
+  }
+});
+
+test("the only motion is a colour change and a smooth scroll, and reduced motion removes both", async (t) => {
+  const { server, url } = await startServer();
+  t.after(async () => {
+    server.kill();
+    await once(server, "exit").catch(() => {});
+  });
+
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+  });
+  t.after(() => browser.close());
+
+  // Runs in the page: everything that would move, and how.
+  const readMotion = () => {
+    const everything = [...document.querySelectorAll("*")];
+    const moving = everything.filter((element) =>
+      getComputedStyle(element)
+        .transitionDuration.split(",")
+        .some((duration) => parseFloat(duration) > 0),
+    );
+    return {
+      scroll: getComputedStyle(document.documentElement).scrollBehavior,
+      // every transition on the page, reduced to its distinct shapes
+      transitions: [
+        ...new Set(
+          moving.map((element) => {
+            const style = getComputedStyle(element);
+            return `${style.transitionProperty} ${style.transitionDuration} ${style.transitionTimingFunction}`;
+          }),
+        ),
+      ].sort(),
+      moving: moving.length,
+      // nothing runs on its own: no animation, declared or under way. (A
+      // transition answers the visitor: the sign-in form's first field takes
+      // focus on load, and its edge changes colour as it does.)
+      animated: everything.filter((element) => getComputedStyle(element).animationName !== "none")
+        .length,
+      running: document.getAnimations().filter((animation) => !(animation instanceof CSSTransition))
+        .length,
+      changing: document.getAnimations().length,
+    };
+  };
+  const fillOf = (selector) => (page) =>
+    page.evaluate(
+      (target) => getComputedStyle(document.querySelector(target)).backgroundColor,
+      selector,
+    );
+
+  const EASE = "cubic-bezier(0.37, 0, 0.63, 1)";
+  const pages = [
+    {
+      path: "/",
+      transitions: [`background-color 0.12s ${EASE}`],
+      // a wash button on the ocean darkens a step under the pointer
+      hover: ".hero .cta",
+      rest: WASH,
+      hovered: BLUE_2,
+    },
+    {
+      path: "/signin",
+      transitions: [`background-color 0.12s ${EASE}`, `border-color 0.12s ${EASE}`],
+      // a primary button on the wash darkens a step under the pointer
+      hover: ".signinSubmit",
+      rest: OCEAN,
+      hovered: BLUE_8,
+    },
+    {
+      path: "/this-page-has-flown-away",
+      transitions: [`background-color 0.12s ${EASE}`],
+      hover: ".homeLink",
+      rest: OCEAN,
+      hovered: BLUE_8,
+    },
+  ];
+
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const context = await browser.newContext({
+      reducedMotion,
+      viewport: { width: 1280, height: 720 },
+    });
+    const page = await context.newPage();
+
+    for (const { path, transitions, hover, rest, hovered } of pages) {
+      await page.goto(`${url}${path}`, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const label = `${path} (${reducedMotion})`;
+      const motion = await page.evaluate(readMotion);
+
+      assert.equal(motion.animated, 0, `${label}: nothing should be animated`);
+      assert.equal(motion.running, 0, `${label}: nothing should be moving at rest`);
+      if (reducedMotion === "reduce") {
+        assert.equal(motion.changing, 0, `${label}: not even a colour should be in transition`);
+        assert.deepEqual(
+          { scroll: motion.scroll, transitions: motion.transitions, moving: motion.moving },
+          { scroll: "auto", transitions: [], moving: 0 },
+          `${label}: reduced motion should leave no transition and no smooth scroll`,
+        );
+      } else {
+        assert.equal(motion.scroll, "smooth", `${label}: a section link should scroll smoothly`);
+        assert.deepEqual(
+          motion.transitions,
+          transitions,
+          `${label}: the only transitions should be 0.12s colour changes`,
+        );
+      }
+
+      // Hover still answers either way: with reduced motion at once, and
+      // otherwise by the end of the transition.
+      const fill = fillOf(hover);
+      assert.equal(await fill(page), rest, `${label}: ${hover} at rest`);
+      await page.hover(hover);
+      if (reducedMotion === "reduce") {
+        assert.equal(await fill(page), hovered, `${label}: ${hover} should change at once`);
+      } else {
+        await page.waitForFunction(
+          ({ target, colour }) =>
+            getComputedStyle(document.querySelector(target)).backgroundColor === colour,
+          { target: hover, colour: hovered },
+          { timeout: 5000 },
+        );
+      }
+      await page.mouse.move(0, 0);
+    }
+
+    await context.close();
+  }
 });
