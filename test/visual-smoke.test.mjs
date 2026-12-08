@@ -384,6 +384,28 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
           node.textContent?.trim(),
         ),
         serviceIcons: document.querySelectorAll(".service .serviceGlyph").length,
+        // each card ends on a link to the service's own page
+        serviceLinks: [...document.querySelectorAll(".service .serviceLink")].map((link) => [
+          link.getAttribute("href"),
+          link.textContent?.trim(),
+        ]),
+        // an ocean text link, underlined, inside its card and big enough to tap
+        serviceLinksUsable: [...document.querySelectorAll(".service .serviceLink")].every((link) => {
+          const rect = link.getBoundingClientRect();
+          const card = link.closest(".service").getBoundingClientRect();
+          const style = getComputedStyle(link);
+          return (
+            rect.height >= 44 &&
+            rect.left >= card.left &&
+            rect.right <= card.right + 0.5 &&
+            rect.bottom <= card.bottom + 0.5 &&
+            style.textDecorationLine === "underline" &&
+            link.previousElementSibling?.classList.contains("serviceBlurb")
+          );
+        }),
+        serviceLinkColor: [...document.querySelectorAll(".service .serviceLink")].map(
+          (link) => getComputedStyle(link).color,
+        ),
         // each icon sits in a framed square: a hairline, a soft fill, no radius
         serviceFrames: [...document.querySelectorAll(".serviceIcon")].map((node) => {
           const style = getComputedStyle(node);
@@ -468,12 +490,55 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         anchorsResolve: [...document.querySelectorAll('a[href^="#"]')].every((link) =>
           document.getElementById(link.getAttribute("href").slice(1)),
         ),
-        footer: [...document.querySelectorAll(".siteFooter > *")].map((node) =>
+        // the footer: a row of links to the other pages, then the domain and
+        // where he is based
+        footerParts: [...document.querySelectorAll(".siteFooter > *")].map((node) =>
+          node.tagName.toLowerCase(),
+        ),
+        footerLinks: [...document.querySelectorAll(".siteFooter .footerNav > a")].map((link) => [
+          link.getAttribute("href"),
+          link.textContent?.trim(),
+        ]),
+        // each link is the wash, in the type of the header's links, on one
+        // line, inside the column, big enough to tap, and clear of the next
+        footerLinksUsable: (() => {
+          const links = [...document.querySelectorAll(".siteFooter .footerNav > a")];
+          const band = document.querySelector(".siteFooter").getBoundingClientRect();
+          const edge = document.querySelector(".wordmark").getBoundingClientRect().left;
+          return links.every((link, index) => {
+            const rect = link.getBoundingClientRect();
+            const style = getComputedStyle(link);
+            const next = links[index + 1]?.getBoundingClientRect();
+            return (
+              rect.height >= 44 &&
+              rect.height < 70 &&
+              rect.left >= edge - 0.5 &&
+              rect.right <= window.innerWidth - edge + 0.5 &&
+              rect.top >= band.top &&
+              rect.bottom <= band.bottom &&
+              (!next || next.top >= rect.bottom - 0.5 || next.left >= rect.right + 16) &&
+              style.fontSize === "16px" &&
+              style.textDecorationLine === "none"
+            );
+          });
+        })(),
+        footerLinkColor: [
+          ...new Set(
+            [...document.querySelectorAll(".siteFooter .footerNav > a")].map(
+              (link) => getComputedStyle(link).color,
+            ),
+          ),
+        ],
+        // the links sit above the caption, which is the footer's last line
+        footerLinksAboveCaption:
+          document.querySelector(".footerNav").getBoundingClientRect().bottom <=
+          document.querySelector(".siteFooter > span").getBoundingClientRect().top,
+        footer: [...document.querySelectorAll(".siteFooter > span")].map((node) =>
           node.textContent?.trim(),
         ),
         footerColor: getComputedStyle(document.querySelector(".siteFooter")).color,
-        // each on a line of its own: neither part of the footer wraps or is cut off
-        footerFits: [...document.querySelectorAll(".siteFooter > *")].every((node) => {
+        // each on a line of its own: neither part of the caption wraps or is cut off
+        footerFits: [...document.querySelectorAll(".siteFooter > span")].every((node) => {
           const rect = node.getBoundingClientRect();
           return (
             rect.height < 1.5 * parseFloat(getComputedStyle(node).lineHeight) &&
@@ -530,6 +595,13 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         contactCtaVisible: true,
         services: ["Web design and development", "SEO", "Advertising"],
         serviceIcons: 3,
+        serviceLinks: [
+          ["/web-design-development", "More about web design and development"],
+          ["/seo", "More about SEO"],
+          ["/advertising", "More about advertising"],
+        ],
+        serviceLinksUsable: true,
+        serviceLinkColor: Array(3).fill(OCEAN),
         serviceFrames: Array(3).fill([true, "1px", BLUE_3, BLUE_1, OCEAN]),
         servicesAcross: viewport.width >= 1024,
         stepsAcross: viewport.width >= 1024,
@@ -574,6 +646,17 @@ test("homepage, sign-in and 404 are visible without horizontal scroll", async (t
         column: Array(9).fill(margin),
         sectionPadding: [section, section, section],
         anchorsResolve: true,
+        footerParts: ["nav", "span", "span"],
+        footerLinks: [
+          ["/web-design-development", "Web design and development"],
+          ["/seo", "SEO"],
+          ["/advertising", "Advertising"],
+          ["/about", "About"],
+          ["/faq", "FAQ"],
+        ],
+        footerLinksUsable: true,
+        footerLinkColor: [WASH],
+        footerLinksAboveCaption: true,
         footer: ["emir.com.au", "Based in Brisbane, QLD"],
         footerColor: BLUE_2,
         footerFits: true,

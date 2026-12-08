@@ -16,6 +16,10 @@ import {
 
 const siteSource = await readFile(new URL("../app/site.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../app/page.jsx", import.meta.url), "utf8");
+const contactBandSource = await readFile(
+  new URL("../app/contact-band.jsx", import.meta.url),
+  "utf8",
+);
 const layoutSource = await readFile(
   new URL("../app/layout.jsx", import.meta.url),
   "utf8",
@@ -163,10 +167,31 @@ test("homepage sections run in order: hero, three services, how I work, contact,
   for (const id of ["services", "how-i-work", "contact"]) {
     assert.equal(prerenderedHome.match(new RegExp(` id="${id}"`, "g"))?.length, 1);
   }
-  // the footer is the domain and where he is based, and nothing else
-  assert.match(
-    prerenderedHome,
-    /<footer class="siteFooter"><span>emir\.com\.au<\/span><span>Based in Brisbane, QLD<\/span><\/footer>/,
+  // each service card ends on one link, to that service's own page
+  assert.deepEqual(
+    [...services.matchAll(/<a class="serviceLink" href="([^"]+)">([^<]+)<\/a>/g)].map((match) => [
+      match[1],
+      match[2],
+    ]),
+    [
+      ["/web-design-development", "More about web design and development"],
+      ["/seo", "More about SEO"],
+      ["/advertising", "More about advertising"],
+    ],
+  );
+  assert.equal(services.match(/<a\b/g)?.length, 3);
+  // the footer is the links to the other pages, then the domain and where he
+  // is based, and nothing else
+  assert.ok(
+    prerenderedHome.includes(
+      '<footer class="siteFooter"><nav class="footerNav" aria-label="Footer">' +
+        '<a class="footerLink" href="/web-design-development">Web design and development</a>' +
+        '<a class="footerLink" href="/seo">SEO</a>' +
+        '<a class="footerLink" href="/advertising">Advertising</a>' +
+        '<a class="footerLink" href="/about">About</a>' +
+        '<a class="footerLink" href="/faq">FAQ</a>' +
+        "</nav><span>emir.com.au</span><span>Based in Brisbane, QLD</span></footer>",
+    ),
   );
 });
 
@@ -293,9 +318,11 @@ test("homepage invents no contact details, business identity, claims or copyrigh
     assert.ok(prerenderedHome.includes(`href="${CONTACT.href}"`));
     assert.doesNotMatch(prerenderedHome, /data-placeholder=/);
   }
-  // the page keeps that fallback, so an unset method can never render a bare link
-  assert.match(pageSource, /CONTACT\.href \? \(/);
-  assert.match(pageSource, /data-placeholder="contact"/);
+  // the contact band, which every public page shares, keeps that fallback, so
+  // an unset method can never render a bare link
+  assert.match(pageSource, /<ContactBand \/>/);
+  assert.match(contactBandSource, /CONTACT\.href \? \(/);
+  assert.match(contactBandSource, /data-placeholder="contact"/);
   // no phone number, text line or form, whichever of the two is showing
   assert.doesNotMatch(prerenderedHome, /href="(?:tel|sms):/i);
   assert.doesNotMatch(prerenderedHome, /<form/i);
