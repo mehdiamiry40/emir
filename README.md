@@ -124,6 +124,19 @@ add a street address, postcode, phone number, opening hours, social links, or
 `LocalBusiness` structured data. The service icons in `app/service-icons.jsx`
 are drawn for this site; do not swap in an icon set or a brand mark.
 
+**The content pages add no facts.** `/web-design-development`, `/seo`,
+`/advertising`, `/about` and `/faq` are written from `app/content.js`. They
+repeat the homepage's services and steps word for word and describe the work
+in general terms: what a service involves, never what it achieved, who it was
+for, what it costs or how long it takes. They name no platform or tool. Each
+has its own title, description, h1 and canonical address, is listed in
+`sitemap.xml`, and is linked from the homepage's service cards and the footer.
+The FAQ's structured data is built from the same list as the questions on the
+page, so it cannot say something the page does not.
+`test/content-pages.test.mjs` writes every title, heading and answer out in
+full and fails on a banned word, a numeral, a second contact method or a
+picture.
+
 **Contact is one email link.** `CONTACT` in `app/site.js` holds the address
 Emir gave for enquiries:
 
@@ -149,6 +162,9 @@ a `ProfessionalService` with the site's name and URL, the email address, and a
 only. It is data, not a script the browser runs, so the Content-Security-Policy
 needs no hash for it. A test lists every property, so adding one (a
 `streetAddress`, a `telephone`) fails `npm test`.
+The service pages each carry a `Service` (provided by that same
+`ProfessionalService`) and a `BreadcrumbList`, About an `AboutPage`, and the
+FAQ a `FAQPage`.
 
 ## Commands
 
@@ -240,6 +256,12 @@ card.**
 ## Structure
 
 - `app/page.jsx` — the homepage: hero, services, how I work, contact
+- `app/web-design-development/`, `app/seo/`, `app/advertising/` — the three service pages, all rendered by `app/service-page.jsx`
+- `app/about/`, `app/faq/` — the About page and the FAQ
+- `app/content.js` — the words the public pages share: the services and their pages, the steps, the FAQ's questions, the page titles and descriptions, and the structured data
+- `app/content-page.jsx` — the frame of a content page: header, ocean hero, contact band, footer
+- `app/sections.jsx`, `app/contact-band.jsx`, `app/site-footer.jsx`, `app/json-ld.jsx` — the parts the homepage and the content pages share
+- `app/sitemap.js` — the homepage and every content page
 - `app/service-icons.jsx` — the three service icons
 - `app/site.js` — name, headline, description, the two shared colours, the `CONTACT` email link and the `LOCATION`
 - `app/site-header.jsx` — the ocean header shared by the public pages

@@ -313,6 +313,7 @@ h3 {
 }
 
 .navLink,
+.footerLink,
 .notesHomeLink,
 .adminPasskeys {
   min-height: 48px;
@@ -332,6 +333,9 @@ h3 {
 }
 
 .navLink:hover,
+.navLink[aria-current="page"],
+.footerLink:hover,
+.footerLink[aria-current="page"],
 .notesHomeLink:hover,
 .adminPasskeys:hover:not(:disabled) {
   text-decoration: underline;
@@ -390,7 +394,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 32px var(--edge-right) max(48px, var(--inset-bottom)) var(--edge-left);
+  padding: 20px var(--edge-right) max(48px, var(--inset-bottom)) var(--edge-left);
   color: var(--blue-2);
   font-family: var(--font-stack-code);
   font-size: 0.875rem;
@@ -408,11 +412,29 @@ h3 {
   content: "";
 }
 
+/* The other pages, in the type of the header's links and as bright: the
+   caption under them stays the quieter line. */
+.footerNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-bottom: 12px;
+  color: var(--wash);
+}
+
+/* The links keep a row to themselves; the domain and the location share the
+   next one, at either end. */
 @media (min-width: 480px) {
   .siteFooter {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 24px;
+    gap: 4px 24px;
+  }
+
+  .footerNav {
+    width: 100%;
+    flex: none;
   }
 }
 
@@ -496,7 +518,9 @@ h3 {
 }
 
 .serviceName,
-.stepName {
+.stepName,
+.pointName,
+.faqQuestion {
   margin: 24px 0 8px;
   font-size: 1.5rem;
   font-weight: 400;
@@ -505,11 +529,20 @@ h3 {
 }
 
 .serviceBlurb,
-.stepBlurb {
+.stepBlurb,
+.pointBlurb {
   max-width: 46ch;
   margin: 0;
   color: var(--ink2);
   text-wrap: pretty;
+}
+
+/* The link to a page of its own: a text link, in a box tall enough to tap. */
+.serviceLink {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
 }
 
 /* Stacked but wide: the icon sits beside the text, not above it. */
@@ -521,7 +554,12 @@ h3 {
   }
 
   .serviceIcon {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
+  }
+
+  .service .serviceLink {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .serviceName {
@@ -628,6 +666,116 @@ h3 {
   padding: 12px 24px;
   border: 1px dashed var(--wash);
   text-wrap: balance;
+}
+
+/* ---------- Content pages ---------- */
+
+/* The service pages, About and the FAQ are built from the homepage's parts: the
+   ocean hero, wash sections, the well, the contact band. These are the few
+   pieces the homepage does not have. */
+
+/* A small label over the page's title. */
+.heroEyebrow {
+  margin: 0 0 16px;
+  color: var(--blue-2);
+  font-family: var(--font-stack-code);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* A sentence or two between a section's title and its content. */
+.band > .sectionTitle.hasLead {
+  margin-bottom: 16px;
+}
+
+.sectionLead {
+  max-width: 60ch;
+  margin: 0 0 32px;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+
+/* Short items under hairlines: the parts of a service, or the other pages. */
+.points {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  padding-top: 24px;
+  border-top: 1px solid var(--blue-3);
+}
+
+.pointName,
+.faqQuestion {
+  margin-top: 0;
+}
+
+/* A title on the left and its words on the right, on the columns of the
+   services grid. Stacked where there is no room. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.splitBody {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+
+/* It follows another wash section, so it does not pad the top again. */
+.related {
+  padding-top: 0;
+}
+
+/* A question and its answer, each pair under a hairline. */
+.faqList {
+  border-bottom: 1px solid var(--blue-3);
+}
+
+.faqItem {
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--blue-3);
+}
+
+.faqQuestion {
+  margin-bottom: 0;
+  text-wrap: balance;
+}
+
+@media (min-width: 720px) {
+  .points {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 32px;
+  }
+}
+
+@media (min-width: 768px) {
+  .sectionLead {
+    margin-bottom: 48px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .points {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .split {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .splitBody {
+    grid-column: 2 / span 2;
+  }
 }
 
 /* ---------- Not found ---------- */
@@ -1432,6 +1580,14 @@ h3 {
   }
 }
 
+/* A content page's bar has one more link than the homepage's, so it runs out
+   of room a little sooner. The footer links every page either way. */
+@media (max-width: 519.98px) {
+  .pageContent .siteNav .navLink:not(.navAction, .loginButton) {
+    display: none;
+  }
+}
+
 @media (max-width: 359px) {
   .notesHeader {
     gap: 4px;
@@ -1583,7 +1739,8 @@ h3 {
     color: #060606;
   }
 
-  .siteNav {
+  .siteNav,
+  .footerNav {
     display: none;
   }
 

@@ -444,10 +444,23 @@ test("every control is reached by keyboard and shows a sharp focus ring", async 
   const reader = await context.newPage();
 
   const expected = {
-    "/": (wide) =>
-      wide
-        ? ["EMIR", "Services", "How I work", "Contact", "Sign in", "Get in touch", "mehdi@emir.com.au"]
-        : ["EMIR", "Sign in", "Get in touch", "mehdi@emir.com.au"],
+    // After the hero: the three service cards' links, the email link, then
+    // the footer's links to the other pages.
+    "/": (wide) => [
+      "EMIR",
+      ...(wide ? ["Services", "How I work", "Contact"] : []),
+      "Sign in",
+      "Get in touch",
+      "More about web design and development",
+      "More about SEO",
+      "More about advertising",
+      "mehdi@emir.com.au",
+      "Web design and development",
+      "SEO",
+      "Advertising",
+      "About",
+      "FAQ",
+    ],
     "/signin": () => [
       "EMIR",
       "Home",
